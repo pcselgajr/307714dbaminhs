@@ -190,7 +190,9 @@ var SF9_CSS =
   'table.a{width:100%;border-collapse:collapse}table.a td,table.a th{border:1px solid #000;font-size:10pt;text-align:center;padding:1.4mm 0.6mm}' +
   '.box{border:1px solid #000}.line{border-bottom:1px solid #000}' +
   '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:13px}' +
-  '.bar button{padding:8px 20px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}' +
+  '.bar button{padding:8px 16px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}' +
+  '.bar button.alt{background:#fff;color:#1B2A4A}.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}' +
+  '.set{display:none}body[data-m=all] #s-all,body[data-m=front] #s-front,body[data-m=back] #s-back,body[data-m=backrev] #s-backrev{display:block}' +
   '@media print{.bar{display:none}body{background:#fff}.sheet{margin:0;box-shadow:none}}';
 
 function sf9FmtG(v) { return v === null || v === undefined ? '' : String(v); }
@@ -226,7 +228,7 @@ function sf9Page1(ctx, L) {
   // Liitan nang kaunti ang table kapag maraming subject para magkasya sa isang pahina
   var nRows = L.rows.length + (ctx.newSHS ? 3 : 0);
   var tight = nRows > 12 ? ' tight' : '';
-  return '<div class="sheet">' +
+  return '<div class="sheet front">' +
     '<div class="hdr"><img src="' + DEPED + '" alt=""><div class="t">Republic of the Philippines<br>Department of Education<br><br>' +
     'REGION IV-A<br><span class="b">SCHOOLS DIVISION OF BATANGAS PROVINCE</span><br>San Jose Sub-Office<br>Lalayat, San Jose, Batangas</div>' +
     '<img src="' + SCHOOL + '" alt=""></div>' +
@@ -275,7 +277,7 @@ function sf9Page2(ctx, L) {
   var sig = ['Term 1', 'Term 2', 'Term 3'].map(function(t) {
     return '<tr><td style="width:40%;text-align:right;padding:2mm 1mm 0" class="b">' + t + '</td><td style="width:44%" class="line"></td><td></td></tr>';
   }).join('');
-  return '<div class="sheet">' +
+  return '<div class="sheet back">' +
     '<div class="i" style="font-family:Arial,sans-serif;font-size:8pt;margin:-3mm 0 4mm">' + sf9Esc(L.name) + '</div>' +
     '<table class="a"><tr><th style="width:15%">Month</th>' + SF9_MONTHS.map(function(m) { return '<th>' + m + '</th>'; }).join('') + '<th style="width:13%">Total</th></tr>' +
     '<tr><th>No. of Class Days</th>' + daysRow + '<td class="b">' + tot(a.totalDays) + '</td></tr>' +
@@ -305,12 +307,24 @@ function printSF9Batch(lrns, cls) {
   var w = window.open('', '_blank');
   if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
   var ctx = sf9Context(cls);
-  var pages = lrns.map(function(l) { var L = sf9Learner(ctx, l); return sf9Page1(ctx, L) + sf9Page2(ctx, L); }).join('');
-  var title = lrns.length === 1 ? 'SF9 - ' + sf9Learner(ctx, lrns[0]).name : 'SF9 - ' + cls + ' (' + lrns.length + ')';
+  var learners = lrns.map(function(l) { return sf9Learner(ctx, l); });
+  var pages = learners.map(function(L) { return sf9Page1(ctx, L) + sf9Page2(ctx, L); }).join('');
+  var title = lrns.length === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + lrns.length + ')';
   w.document.open();
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style></head><body>' +
-    '<div class="bar"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner &middot; ' + (lrns.length * 2) + ' pahina (A4, harap at likod)</span>' +
-    '<button onclick="window.print()">&#128424;&#65039; I-print</button></div>' + pages + '</body></html>');
+  // Para sa printer na hindi kusang nagpi-print sa magkabilang side: "Harap lang" muna, saka "Likod lang"
+  var fronts = learners.map(function(L) { return sf9Page1(ctx, L); });
+  var backs = learners.map(function(L) { return sf9Page2(ctx, L); });
+  var script = 'function sf9P(m){if(m==="back"&&document.getElementById("rv").checked)m="backrev";document.body.setAttribute("data-m",m);' +
+    'setTimeout(function(){window.print();},60);}window.onafterprint=function(){document.body.setAttribute("data-m","all");};';
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style></head><body data-m="all">' +
+    '<div class="bar" style="flex-wrap:wrap"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner</span>' +
+    '<button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat (' + (lrns.length * 2) + ' pahina)</button>' +
+    '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang (' + lrns.length + ')</button>' +
+    '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang (' + lrns.length + ')</button>' +
+    '<label title="Gamitin kapag baligtad ang pagkakasunod ng lumabas sa printer"><input type="checkbox" id="rv"> Baligtarin ang order ng likod</label></div>' +
+    '<div class="set" id="s-all">' + pages + '</div><div class="set" id="s-front">' + fronts.join('') + '</div>' +
+    '<div class="set" id="s-back">' + backs.join('') + '</div><div class="set" id="s-backrev">' + backs.slice().reverse().join('') + '</div>' +
+    '<script>' + script + '<\/script></body></html>');
   w.document.close();
 }
 
