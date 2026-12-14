@@ -1,0 +1,361 @@
+// ============================================
+// SF9 (LEARNER'S PERFORMANCE REPORT): kapareho ng format ng SF9 sheet ng paaralan
+// (Electronic Class Record, "SF9" tab): dalawang A4 portrait na pahina, Bookman Old Style.
+//   Pahina 1: header, learner info, liham sa magulang, Learning Progress and Achievement
+//             (Core / Elective, Units, Final Grade, Remarks, General Average), Performance Descriptors
+//   Pahina 2: Attendance, Teacher's Comments (awtomatiko ayon sa term average), pirma ng magulang,
+//             Certificate of Transfer, Cancellation of Eligibility to Transfer
+// Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
+// ============================================
+
+var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
+var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
+// Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
+var SF9_REMARKS = [
+  [90, 'Advancing. Demonstrated outstanding performance across all learning areas. Continue to encourage reading and creative work at home.'],
+  [85, 'Benchmarking. Performs very well and participates actively in class activities. Keep up the good study habits and regular attendance.'],
+  [75, 'Connecting. Has reached the expected level of performance. Encouraged to keep practicing and asking questions to further improve the grades.'],
+  [70, 'Developing. Shows initial progress but has not yet reached the expected level. Needs additional practice and guidance at home with assignments.'],
+  [0, 'Emerging. Needs intensive intervention and regular class attendance. Kindly coordinate with the adviser to discuss a remediation plan.']
+];
+var SF9_BELOW75 = ' Please give special attention to the subjects with grades below 75.';
+
+function sf9Esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function sf9Num(v) { var n = (v === '' || v === null || v === undefined) ? NaN : Number(v); return isNaN(n) ? null : n; }
+function sf9Avg(list) {
+  var v = list.map(sf9Num).filter(function(x) { return x !== null; });
+  return v.length ? Math.round(v.reduce(function(a, b) { return a + b; }, 0) / v.length) : null;
+}
+function sf9Has(s, words) { var l = String(s).toLowerCase(); return words.some(function(w) { return l.indexOf(w.toLowerCase()) > -1; }); }
+
+// Lahat ng kailangan para sa SF9 ng isang section
+function sf9Context(cls) {
+  var settings = loadData('settings', DEFAULT_SETTINGS) || {};
+  var secs = (settings.sections && settings.sections.length > 0) ? settings.sections : DEFAULT_SECTIONS;
+  var secObj = secs.find(function(s) { return typeof s === 'object' && s.name === cls; }) || {};
+  var byTerm = {}, all = [];
+  SF9_TERMS.forEach(function(t) {
+    byTerm[t] = getSubjectsForSection(cls, secs, t) || [];
+    byTerm[t].forEach(function(s) { if (all.indexOf(s) === -1) all.push(s); });
+  });
+  var termData = {};
+  SF9_TERMS.forEach(function(t) { termData[t] = loadData(getGradeKey(cls, t), {}) || {}; });
+  var gm = cls.match(/GRADE\s+(\d+)/i), gradeLevel = gm ? gm[1] : '';
+  var isSHS = parseInt(gradeLevel, 10) >= 11;
+  var find = function(words, not) {
+    return all.find(function(s) { return sf9Has(s, words) && !(not && sf9Has(s, not)); }) || '';
+  };
+  // Bagong SHS curriculum (Grade 11): 5 core subject na may units
+  var core = {
+    combined: all.find(function(s) { return sf9Has(s, ['Effective Communication']) && sf9Has(s, ['Mabisang Komunikasyon']); }) || '',
+    ec: find(['Effective Communication'], ['Mabisang']),
+    mk: find(['Mabisang Komunikasyon'], ['Effective']),
+    gm: find(['General Mathematics']),
+    gs: find(['General Science']),
+    lcs: find(['Life and Career', 'Life & Career']),
+    pklp: find(['Pag-Aaral ng Kasa', 'Pag-aaral ng Kasa', 'PKLP', 'Kasaysayan at Lipunan', 'Kasanayan at Lipunan'])
+  };
+  var coreCount = [core.combined || core.ec || core.mk, core.gm, core.gs, core.lcs, core.pklp].filter(Boolean).length;
+  var newSHS = isSHS && coreCount >= 3;
+  var coreList = [core.combined, core.ec, core.mk, core.gm, core.gs, core.lcs, core.pklp].filter(Boolean);
+  var electives = newSHS ? all.filter(function(s) { return coreList.indexOf(s) === -1 && !sf9Has(s, ['Homeroom']); }) : [];
+  var cluster = String(secObj.cluster || '');
+  var track = !isSHS ? '' : (secObj.track || (/ict|techpro|tech-pro|tvl/i.test(cluster + ' ' + cls) ? 'TechPro' : 'Academic'));
+  var att = loadData('attendance_' + cls.replace(/\s/g, '_'), {}) || {};
+  var u = (typeof curUser !== 'undefined' && curUser) || {};
+  return {
+    cls: cls, settings: settings, byTerm: byTerm, all: all, termData: termData, gradeLevel: gradeLevel,
+    section: cls.replace(/^\s*GRADE\s+\d+\s*[-–]?\s*/i, '').trim(), isSHS: isSHS, newSHS: newSHS, core: core,
+    electives: electives, track: track, att: att,
+    schoolName: String((settings.schoolName && settings.schoolName.length > 20) ? settings.schoolName : 'Dr. Bonifacio A. Masilungan Integrated National High School').toUpperCase(),
+    schoolYear: String(settings.schoolYear || '').replace(/^S\.?Y\.?\s*/i, ''),
+    schoolHead: String(settings.schoolHead || settings.principal || 'MELITA P. OPINA').toUpperCase(),
+    schoolHeadTitle: settings.schoolHeadTitle || 'Assistant School Principal II',
+    adviser: ((u.fname || '') + ' ' + (u.lname || '')).trim().toUpperCase()
+  };
+}
+
+function sf9Students(cls) {
+  var list = (loadData('students', DEFAULT_STUDENTS) || []).filter(function(s) { return s.grade === cls && s.status === 'Active'; });
+  // Lalaki muna, saka babae; alpabetikal ayon sa apelyido (gaya ng class record)
+  var male = list.filter(function(s) { return /^m/i.test(s.gender || ''); }), female = list.filter(function(s) { return !/^m/i.test(s.gender || ''); });
+  var srt = function(a) { return typeof sortByLastName === 'function' ? sortByLastName(a, function(s) { return s.name; }) : a; };
+  return srt(male).concat(srt(female));
+}
+
+// Lahat ng grade at kalkulasyon ng isang learner
+function sf9Learner(ctx, lrn) {
+  var g = function(t, subj) { var r = ctx.termData[t][lrn]; return (r && r.grades && subj) ? sf9Num(r.grades[subj]) : null; };
+  var student = (loadData('students', DEFAULT_STUDENTS) || []).find(function(s) { return s.lrn === lrn; }) || {lrn: lrn};
+  var recName = '';
+  SF9_TERMS.forEach(function(t) { var r = ctx.termData[t][lrn]; if (!recName && r && r.name) recName = r.name; });
+  var name = String(recName || student.name || lrn).toUpperCase();
+  var rows = [], below = {Term_1: 0, Term_2: 0, Term_3: 0}, termVals = {Term_1: [], Term_2: [], Term_3: []};
+  var add = function(row) {
+    rows.push(row);
+    if (row.counts) SF9_TERMS.forEach(function(t, i) { var v = row.t[i]; if (v !== null && v !== undefined) { termVals[t].push(v); if (v < 75) below[t]++; } });
+  };
+  var yearComplete;
+  if (ctx.newSHS) {
+    var c = ctx.core;
+    var combinedT = SF9_TERMS.map(function(t) {
+      var v = g(t, c.combined);
+      return v !== null ? v : sf9Avg([g(t, c.ec), g(t, c.mk)]);
+    });
+    var coreRows = [
+      {name: 'Effective Communication /Mabisang Komunikasyon', t: combinedT, units: 6, key: true},
+      {name: 'Effective Communication', t: SF9_TERMS.map(function(t) { return g(t, c.ec); }), sub: true},
+      {name: 'Mabisang Komunikasyon', t: SF9_TERMS.map(function(t) { return g(t, c.mk); }), sub: true},
+      {name: 'General Mathematics', t: SF9_TERMS.map(function(t) { return g(t, c.gm); }), units: 6, key: true},
+      {name: 'General Science', t: SF9_TERMS.map(function(t) { return g(t, c.gs); }), units: 6, key: true},
+      {name: 'Life and Career Skills', t: SF9_TERMS.map(function(t) { return g(t, c.lcs); }), units: 6, key: true},
+      {name: 'Pag-Aaral ng Kasanayan at Lipunang Pilipino', t: SF9_TERMS.map(function(t) { return g(t, c.pklp); }), units: 6, key: true}
+    ];
+    // Final grade ng core: kapag kumpleto na ang Term 3 ng lahat ng core (gaya ng SF9 sheet)
+    yearComplete = coreRows.filter(function(r) { return r.key; }).every(function(r) { return r.t[2] !== null; });
+    coreRows.forEach(function(r) {
+      r.final = yearComplete ? sf9Avg(r.t) : null;
+      r.remarks = (r.key && r.final !== null) ? (r.final >= 75 ? 'Passed' : 'Failed') : '';
+      r.counts = !!r.key; r.group = 'core';
+      add(r);
+    });
+    ctx.electives.forEach(function(s) {
+      var offered = SF9_TERMS.map(function(t) { return ctx.byTerm[t].indexOf(s) > -1; });
+      var t = SF9_TERMS.map(function(tm, i) { return offered[i] ? g(tm, s) : null; });
+      var fin = sf9Avg(t);
+      var nOff = offered.filter(Boolean).length || 1;
+      add({name: s, t: t, offered: offered, units: 3 * nOff, final: fin, remarks: fin === null ? '' : (fin >= 75 ? 'Passed' : 'Failed'), counts: true, group: 'elective'});
+    });
+  } else {
+    ctx.all.forEach(function(s) {
+      if (sf9Has(s, ['Homeroom'])) return;
+      var offered = SF9_TERMS.map(function(t) { return ctx.byTerm[t].indexOf(s) > -1; });
+      var t = SF9_TERMS.map(function(tm, i) { return offered[i] ? g(tm, s) : null; });
+      var complete = offered.every(function(o, i) { return !o || t[i] !== null; }) && t.some(function(v) { return v !== null; });
+      var fin = complete ? sf9Avg(t) : null;
+      add({name: s, t: t, offered: offered, final: fin, remarks: fin === null ? '' : (fin >= 75 ? 'Passed' : 'Failed'), counts: true, group: 'flat'});
+    });
+    yearComplete = rows.length > 0 && rows.every(function(r) { return r.final !== null; });
+  }
+  // General Average: may timbang ayon sa units (SHS) o simpleng average (JHS / lumang SHS)
+  var gen = null, totalUnits = 0;
+  rows.forEach(function(r) { if (r.units) totalUnits += r.units; });
+  if (yearComplete) {
+    var withF = rows.filter(function(r) { return (r.key || r.group === 'elective' || r.group === 'flat') && r.final !== null; });
+    if (ctx.newSHS) {
+      var su = 0, sw = 0;
+      withF.forEach(function(r) { su += r.units; sw += r.final * r.units; });
+      gen = su ? Math.round(sw / su) : null;
+    } else gen = sf9Avg(withF.map(function(r) { return r.final; }));
+  }
+  var comments = SF9_TERMS.map(function(t) {
+    var avg = sf9Avg(termVals[t]);
+    if (avg === null) return '';
+    var txt = SF9_REMARKS.find(function(x) { return avg >= x[0]; })[1];
+    return txt + (below[t] > 0 ? SF9_BELOW75 : '');
+  });
+  // Nawawalang grade (para sa paalala bago mag-print)
+  var missing = [];
+  SF9_TERMS.forEach(function(t, i) {
+    var uploaded = Object.keys(ctx.termData[t]).length > 0;
+    if (!uploaded) return;
+    var miss = rows.some(function(r) { return (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
+    if (miss) missing.push('T' + (i + 1));
+  });
+  var age = '';
+  if (student.birthdate) {
+    var b = new Date(student.birthdate);
+    if (!isNaN(b)) { var n = new Date(); age = n.getFullYear() - b.getFullYear() - ((n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) ? 1 : 0); }
+  }
+  var sex = /^m/i.test(student.gender || '') ? 'M' : (/^f/i.test(student.gender || '') ? 'F' : '');
+  return {lrn: lrn, name: name, age: age, sex: sex, rows: rows, gen: gen, totalUnits: totalUnits, comments: comments,
+          missing: missing, att: ctx.att[lrn] || {}};
+}
+
+var SF9_CSS =
+  '@page{size:A4 portrait;margin:9mm}' +
+  '*{box-sizing:border-box}' +
+  'body{margin:0;font-family:"Bookman Old Style","Bookman","URW Bookman","URW Bookman L","Book Antiqua",Georgia,serif;font-size:10.5pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#e5e7eb}' +
+  '.sheet{width:192mm;height:278mm;margin:0 auto;border:2.2px solid #000;padding:6mm 6mm 4mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
+  '.sheet:last-child{page-break-after:auto;break-after:auto}' +
+  '@media screen{.sheet{margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.18)}}' +
+  '.c{text-align:center}.b{font-weight:bold}.i{font-style:italic}' +
+  '.hdr{display:flex;align-items:center;justify-content:space-between}.hdr img{width:21mm;height:21mm;object-fit:contain}' +
+  '.hdr .t{flex:1;text-align:center;line-height:1.25;font-size:10pt}' +
+  '.u{border-bottom:1px solid #000;display:inline-block;min-height:1.25em;vertical-align:bottom}' +
+  'table.g{width:100%;border-collapse:collapse}table.g td,table.g th{border:1px solid #000;padding:1mm 1.5mm;font-size:10pt;vertical-align:middle}table.g.tight td,table.g.tight th{padding:0.55mm 1.2mm;font-size:9pt}' +
+  'table.g th{font-weight:bold;text-align:center}' +
+  'table.g td.n{text-align:center}.grey{background:#a6a6a6 !important}' +
+  'table.d{margin:1mm 0 0 14mm;border-collapse:collapse}table.d td,table.d th{padding:0 6mm;font-size:9.5pt;text-align:center;line-height:1.25}' +
+  'table.a{width:100%;border-collapse:collapse}table.a td,table.a th{border:1px solid #000;font-size:10pt;text-align:center;padding:1.4mm 0.6mm}' +
+  '.box{border:1px solid #000}.line{border-bottom:1px solid #000}' +
+  '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:13px}' +
+  '.bar button{padding:8px 20px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}' +
+  '@media print{.bar{display:none}body{background:#fff}.sheet{margin:0;box-shadow:none}}';
+
+function sf9FmtG(v) { return v === null || v === undefined ? '' : String(v); }
+
+function sf9Page1(ctx, L) {
+  var DEPED = 'data:image/png;base64,' + DEPED_B64, SCHOOL = 'data:image/png;base64,' + SCHOOL_B64;
+  var showUnits = ctx.newSHS;
+  var cols = showUnits ? 7 : 6;
+  var row = function(r) {
+    var cells = r.t.map(function(v, i) {
+      var grey = r.group === 'elective' && r.offered && !r.offered[i];
+      return '<td class="n' + (grey ? ' grey' : '') + '">' + (grey ? '' : sf9FmtG(v)) + '</td>';
+    }).join('');
+    var nm = r.sub ? '<td class="i" style="padding-left:7mm">' + sf9Esc(r.name) + '</td>' : '<td>' + sf9Esc(r.name) + '</td>';
+    return '<tr>' + nm + cells + (showUnits ? '<td class="n b">' + (r.units && !r.sub ? r.units : '') + '</td>' : '') +
+      '<td class="n b">' + sf9FmtG(r.final) + '</td><td class="n">' + sf9Esc(r.remarks || '') + '</td></tr>';
+  };
+  var body = '';
+  if (ctx.newSHS) {
+    body += '<tr><td colspan="' + cols + '" class="b i">Core Subjects</td></tr>';
+    L.rows.filter(function(r) { return r.group === 'core'; }).forEach(function(r) { body += row(r); });
+    body += '<tr><td colspan="' + cols + '" class="b i">Elective Subjects</td></tr>';
+    var el = L.rows.filter(function(r) { return r.group === 'elective'; });
+    el.forEach(function(r) { body += row(r); });
+    for (var k = el.length; k < 3; k++) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+  } else {
+    L.rows.forEach(function(r) { body += row(r); });
+  }
+  var genRemarks = L.gen === null ? '' : (L.gen >= 75 ? 'Passed' : 'Failed');
+  body += '<tr><td colspan="4" class="c b i" style="font-family:Arial,sans-serif;font-size:11pt">General Average</td>' +
+    (showUnits ? '<td class="n b">' + (L.totalUnits || '') + '</td>' : '') +
+    '<td class="n b">' + sf9FmtG(L.gen) + '</td><td class="n">' + genRemarks + '</td></tr>';
+  // Liitan nang kaunti ang table kapag maraming subject para magkasya sa isang pahina
+  var nRows = L.rows.length + (ctx.newSHS ? 3 : 0);
+  var tight = nRows > 12 ? ' tight' : '';
+  return '<div class="sheet">' +
+    '<div class="hdr"><img src="' + DEPED + '" alt=""><div class="t">Republic of the Philippines<br>Department of Education<br><br>' +
+    'REGION IV-A<br><span class="b">SCHOOLS DIVISION OF BATANGAS PROVINCE</span><br>San Jose Sub-Office<br>Lalayat, San Jose, Batangas</div>' +
+    '<img src="' + SCHOOL + '" alt=""></div>' +
+    '<div class="c b" style="margin-top:2.5mm;font-size:10pt">' + sf9Esc(ctx.schoolName) + '</div>' +
+    '<div class="c b" style="font-size:11pt;margin-top:1mm">LEARNER\'S PERFORMANCE REPORT</div>' +
+    '<div class="c">School Year ' + sf9Esc(ctx.schoolYear) + '</div>' +
+    '<table style="width:100%;margin-top:3mm;border-collapse:collapse;font-size:10.5pt">' +
+    '<tr><td style="width:13%">Name:</td><td style="width:45%"><span class="u" style="width:96%">' + sf9Esc(L.name) + '</span></td>' +
+    '<td style="width:9%">Age:</td><td style="width:9%"><span class="u c" style="width:90%">' + sf9Esc(L.age) + '</span></td>' +
+    '<td style="width:10%">Sex:</td><td><span class="u c" style="width:100%">' + sf9Esc(L.sex) + '</span></td></tr>' +
+    '<tr><td>LRN:</td><td><span class="u" style="width:96%">' + sf9Esc(L.lrn) + '</span></td>' +
+    '<td>Grade:</td><td><span class="u c" style="width:90%">' + sf9Esc(ctx.gradeLevel) + '</span></td>' +
+    '<td>Section:</td><td><span class="u c" style="width:100%">' + sf9Esc(ctx.section) + '</span></td></tr>' +
+    '<tr><td colspan="2">Track (SHS only): <span class="u c" style="width:52%">' + sf9Esc(ctx.track) + '</span></td><td colspan="4"></td></tr></table>' +
+    '<div style="margin-top:3mm;line-height:1.38">Dear Parents,<br>' +
+    '<span style="padding-left:16mm">This Performance Report presents your child\'s progress and achievement</span><br>in the different learning areas.<br>' +
+    '<span style="padding-left:16mm">The school welcomes you to reach out should you wish to know more about your</span><br>child\'s learning and performance.</div>' +
+    '<table style="width:100%;margin-top:4mm;border-collapse:collapse"><tr>' +
+    '<td style="width:46%;text-align:center"><div class="b line">' + sf9Esc(ctx.schoolHead) + '</div>' + sf9Esc(ctx.schoolHeadTitle) + '</td><td></td>' +
+    '<td style="width:44%;text-align:center"><div class="b line">' + (sf9Esc(ctx.adviser) || '&nbsp;') + '</div>Adviser</td></tr></table>' +
+    '<div class="c b" style="margin-top:3mm;margin-bottom:1mm">LEARNING PROGRESS AND ACHIEVEMENT</div>' +
+    '<table class="g' + tight + '"><thead><tr><th rowspan="2" style="width:' + (showUnits ? '41' : '46') + '%">Learning Areas</th><th colspan="3">TERM</th>' +
+    (showUnits ? '<th rowspan="2" style="width:9%">Units</th>' : '') + '<th rowspan="2" style="width:10%">Final<br>Grade</th><th rowspan="2" style="width:15%">Remarks</th></tr>' +
+    '<tr><th style="width:8.5%">T1</th><th style="width:8.5%">T2</th><th style="width:8.5%">T3</th></tr></thead><tbody>' + body + '</tbody></table>' +
+    '<div class="b" style="margin-top:2.5mm">PERFORMANCE DESCRIPTORS</div>' +
+    '<table class="d"><tr><th>Grading Scale</th><th>Descriptors</th><th>Remarks</th></tr>' +
+    '<tr><td>90-100</td><td>Advancing</td><td>Passed</td></tr><tr><td>80-89</td><td>Benchmarking</td><td>Passed</td></tr>' +
+    '<tr><td>75-79</td><td>Connecting</td><td>Passed</td></tr><tr><td>65-74</td><td>Developing</td><td>Failed</td></tr>' +
+    '<tr><td>0-64</td><td>Emerging</td><td>Failed</td></tr></table>' +
+    '</div>';
+}
+
+function sf9Page2(ctx, L) {
+  var a = L.att || {}, months = a.months || {};
+  var cell = function(m, k) { var x = months[m]; return x && x[k] !== undefined && x[k] !== null ? sf9Esc(x[k]) : ''; };
+  var daysRow = SF9_MONTHS.map(function(m) { return '<td class="b">' + cell(m, 'days') + '</td>'; }).join('');
+  var presRow = SF9_MONTHS.map(function(m) { return '<td>' + cell(m, 'present') + '</td>'; }).join('');
+  var absRow = SF9_MONTHS.map(function(m) {
+    var x = months[m]; return '<td>' + (x && x.days !== undefined && x.present !== undefined ? sf9Esc(Math.abs(x.days - x.present)) : '') + '</td>';
+  }).join('');
+  var tot = function(v) { return v === undefined || v === null || v === '' ? '' : sf9Esc(v); };
+  var comments = ['Term 1', 'Term 2', 'Term 3'].map(function(t, i) {
+    return '<tr><td style="border:1px solid #000;padding:1.5mm 2mm;height:20mm;vertical-align:top;font-size:10pt"><div class="b" style="font-size:9.5pt">' + t + '</div>' +
+      '<div style="padding:1mm 3mm 0;line-height:1.35">' + sf9Esc(L.comments[i]) + '</div></td></tr>';
+  }).join('');
+  var sig = ['Term 1', 'Term 2', 'Term 3'].map(function(t) {
+    return '<tr><td style="width:40%;text-align:right;padding:2mm 1mm 0" class="b">' + t + '</td><td style="width:44%" class="line"></td><td></td></tr>';
+  }).join('');
+  return '<div class="sheet">' +
+    '<div class="i" style="font-family:Arial,sans-serif;font-size:8pt;margin:-3mm 0 4mm">' + sf9Esc(L.name) + '</div>' +
+    '<table class="a"><tr><th style="width:15%">Month</th>' + SF9_MONTHS.map(function(m) { return '<th>' + m + '</th>'; }).join('') + '<th style="width:13%">Total</th></tr>' +
+    '<tr><th>No. of Class Days</th>' + daysRow + '<td class="b">' + tot(a.totalDays) + '</td></tr>' +
+    '<tr><th>No. of Days Present</th>' + presRow + '<td class="b">' + tot(a.present) + '</td></tr>' +
+    '<tr><th>No. of Days Absent</th>' + absRow + '<td class="b">' + tot(a.absent) + '</td></tr></table>' +
+    '<div class="c b" style="margin:6mm 0 1.5mm">TEACHER\'S COMMENTS / REMARKS</div>' +
+    '<table style="width:100%;border-collapse:collapse">' + comments + '</table>' +
+    '<div class="c b" style="margin:5mm 0 1mm">PARENT/S GUARDIAN\'S SIGNATURE</div>' +
+    '<table style="width:100%;border-collapse:collapse;line-height:1.7">' + sig + '</table>' +
+    '<div class="c b" style="margin:7mm 0 2mm">CERTIFICATE OF TRANSFER</div>' +
+    '<div style="line-height:1.8">This is to certify that the above-named learner has satisfactorily completed the requirements for the grade level indicated.</div>' +
+    '<div style="margin-top:3mm;line-height:1.9">Admitted to Grade: <span class="u" style="width:22mm"></span><br>Eligible for Admission to Grade: <span class="u" style="width:12mm"></span></div>' +
+    '<table style="width:100%;border-collapse:collapse;margin-top:4mm"><tr><td style="width:50%;vertical-align:bottom">Approved:</td>' +
+    '<td style="text-align:center"><div class="line" style="height:6mm"></div>Adviser</td></tr></table>' +
+    '<div style="width:47%;margin-top:11mm;text-align:center"><div class="line"></div>' + sf9Esc(ctx.schoolHeadTitle) + '</div>' +
+    '<div class="c b" style="margin:7mm 0 3mm">CANCELLATION OF ELIGIBILITY TO TRANSFER</div>' +
+    '<div>Admitted in: <span class="u" style="width:65mm"></span> Date: <span class="u" style="width:45mm"></span></div>' +
+    '<div style="width:47%;margin-top:11mm;text-align:center"><div class="line"></div>School Head</div>' +
+    '</div>';
+}
+
+// Buksan ang isang print window na may SF9 ng lahat ng ibinigay na LRN
+function printSF9Batch(lrns, cls) {
+  cls = cls || (document.getElementById('gradeClass') || {}).value;
+  if (!cls) { toast('Pumili muna ng section.', 'er'); return; }
+  if (!lrns || !lrns.length) { toast('Walang napiling learner.', 'er'); return; }
+  var w = window.open('', '_blank');
+  if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
+  var ctx = sf9Context(cls);
+  var pages = lrns.map(function(l) { var L = sf9Learner(ctx, l); return sf9Page1(ctx, L) + sf9Page2(ctx, L); }).join('');
+  var title = lrns.length === 1 ? 'SF9 - ' + sf9Learner(ctx, lrns[0]).name : 'SF9 - ' + cls + ' (' + lrns.length + ')';
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style></head><body>' +
+    '<div class="bar"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner &middot; ' + (lrns.length * 2) + ' pahina (A4, harap at likod)</span>' +
+    '<button onclick="window.print()">&#128424;&#65039; I-print</button></div>' + pages + '</body></html>');
+  w.document.close();
+}
+
+function printSF9(lrn) { printSF9Batch([lrn]); }
+function printAllSF9() { selectStudentForSF9(true); }
+
+// Piliin ang mga learner na ipi-print (may paalala kapag kulang ang grade)
+function selectStudentForSF9(all) {
+  var cls = (document.getElementById('gradeClass') || {}).value;
+  if (!cls) { toast('Pumili muna ng section.', 'er'); return; }
+  var list = sf9Students(cls);
+  if (!list.length) { toast('Walang learner sa section na ito.', 'er'); return; }
+  var ctx = sf9Context(cls);
+  var rows = list.map(function(s, i) {
+    var L = sf9Learner(ctx, s.lrn);
+    var badge = L.missing.length
+      ? '<span style="font-size:11px;background:#FEF3C7;color:#92400E;border-radius:6px;padding:2px 7px;white-space:nowrap">Kulang: ' + L.missing.join(', ') + '</span>'
+      : (L.gen !== null ? '<span style="font-size:11px;background:#DCFCE7;color:#166534;border-radius:6px;padding:2px 7px">Gen. Ave. ' + L.gen + '</span>'
+                        : '<span style="font-size:11px;background:#EEF2FF;color:#3730A3;border-radius:6px;padding:2px 7px">Kumpleto sa ngayon</span>');
+    return '<label style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #F0F2F8;cursor:pointer">' +
+      '<input type="checkbox" class="sf9Pick" value="' + sf9Esc(s.lrn) + '"' + (all ? ' checked' : '') + ' style="width:auto" onchange="sf9PickCount()">' +
+      '<span style="flex:1;font-size:13px">' + (i + 1) + '. ' + sf9Esc(L.name) + '<br><span style="font-size:11px;color:#888">' + sf9Esc(s.lrn) + '</span></span>' + badge + '</label>';
+  }).join('');
+  var modal = document.getElementById('gradeEditModal');
+  modal.dataset.lrn = '';
+  document.getElementById('gradeEditModalContent').innerHTML =
+    '<div style="font-size:16px;font-weight:700;color:#1B2A4A;margin-bottom:4px">&#128438; Print SF9 &mdash; ' + sf9Esc(cls) + '</div>' +
+    '<div style="font-size:12px;color:#666;margin-bottom:10px">Pareho sa format ng SF9 sheet: dalawang A4 na pahina bawat learner (harap at likod). Lalabas muna ang preview bago i-print.</div>' +
+    '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(true)">Piliin lahat</button>' +
+    '<button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(false)">Alisin lahat</button></div>' +
+    '<div style="max-height:46vh;overflow:auto;border:1px solid #E0E4EF;border-radius:10px">' + rows + '</div>' +
+    '<div style="display:flex;gap:10px;margin-top:14px">' +
+    '<button id="sf9PrintBtn" onclick="sf9PrintPicked()" style="flex:1;padding:11px;background:#6B21A8;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">&#128438; I-preview at i-print</button>' +
+    '<button onclick="closeGradeEditModal()" style="flex:0 0 110px;padding:11px;background:#F0F2F8;color:#1B2A4A;border:1px solid #D0D4E8;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Cancel</button></div>';
+  modal.style.display = 'flex';
+  sf9PickCount();
+}
+function sf9PickAll(on) { document.querySelectorAll('.sf9Pick').forEach(function(c) { c.checked = on; }); sf9PickCount(); }
+function sf9PickCount() {
+  var n = document.querySelectorAll('.sf9Pick:checked').length, b = document.getElementById('sf9PrintBtn');
+  if (b) { b.textContent = n ? '🖶 I-preview at i-print (' + n + ')' : 'Pumili ng learner'; b.disabled = !n; b.style.opacity = n ? '' : '.5'; }
+}
+function sf9PrintPicked() {
+  var lrns = [].map.call(document.querySelectorAll('.sf9Pick:checked'), function(c) { return c.value; });
+  if (!lrns.length) return;
+  closeGradeEditModal();
+  printSF9Batch(lrns);
+}
