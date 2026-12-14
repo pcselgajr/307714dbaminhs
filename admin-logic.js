@@ -88,7 +88,37 @@ function go(p,el){
   if(p==='enrollments') rEnrollments();
 }
 
+// ===== Bukas/sarado ang Online Enrollment (config/enrollment) =====
+function enEsc(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function rEnrollCfg(){
+  var el=document.getElementById('enrollCfg'); if(!el) return;
+  db.collection('config').doc('enrollment').get().then(function(d){
+    var c=d.exists?d.data():{}; var open=c.open===true;
+    var sy=c.sy||(SETTINGS&&SETTINGS.schoolYear)||'';
+    el.innerHTML='<div style="border:1px solid '+(open?'#A7F3D0':'#FDE68A')+';background:'+(open?'#ECFDF5':'#FFFBEB')+';border-radius:12px;padding:14px 16px">'+
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'+
+      '<strong style="font-size:15px">'+(open?'&#128994; BUKAS ang Online Enrollment':'&#128274; SARADO ang Online Enrollment')+'</strong>'+
+      '<span style="font-size:12px;color:var(--g5)">'+(open?'Tumatanggap ng bagong application ang enrollment form.':'Hindi tumatanggap ng application; nakatago rin ang "Mag-Enroll Online" sa homepage.')+'</span></div>'+
+      '<div style="display:grid;grid-template-columns:180px 1fr;gap:10px;align-items:end">'+
+      '<div class="fg" style="margin:0"><label>School Year</label><input id="enCfgSY" value="'+enEsc(sy)+'" placeholder="2027-2028"></div>'+
+      '<div class="fg" style="margin:0"><label>Mensahe kapag sarado (opsyonal)</label><input id="enCfgNote" value="'+enEsc(c.note||'')+'" placeholder="Hal. Magbubukas ang enrollment sa Hunyo 2027. Abangan ang anunsyo."></div></div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+      (open?'<button class="btn btn-sm" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5" onclick="saveEnrollCfg(false)">&#128274; Isara ang Enrollment</button>'
+           :'<button class="btn btn-sm" style="background:#DCFCE7;color:#166534;border:1px solid #86EFAC" onclick="saveEnrollCfg(true)">&#128275; Buksan ang Enrollment</button>')+
+      '<button class="btn btn-sm" onclick="saveEnrollCfg('+open+')">&#128190; I-save ang SY at mensahe</button></div></div>';
+  }).catch(function(err){ el.innerHTML='<div style="color:var(--da);font-size:13px">Hindi ma-load ang enrollment setting: '+enEsc(err&&err.code)+'</div>'; });
+}
+function saveEnrollCfg(open){
+  var sy=(document.getElementById('enCfgSY').value||'').trim(), note=(document.getElementById('enCfgNote').value||'').trim().slice(0,300);
+  if(open && !/^\d{4}-\d{4}$/.test(sy)){ toast('Ilagay ang School Year (hal. 2027-2028) bago buksan.','er'); return; }
+  if(open && !confirm('Bubuksan ang Online Enrollment para sa SY '+sy+'.\n\nSiguraduhing may opisyal na anunsyo na. Ituloy?')) return;
+  db.collection('config').doc('enrollment').set({open:!!open, sy:sy, note:note, updated:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(function(){ toast(open?'Bukas na ang Online Enrollment.':'Na-save. Sarado ang Online Enrollment.','su'); rEnrollCfg(); })
+    .catch(function(err){ toast('Hindi na-save: '+(err&&(err.code||err.message)),'er'); });
+}
+
 function rEnrollments(){
+  rEnrollCfg();
   var tbody = document.getElementById('enrollB');
   if(!tbody) return;
   tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--g5)">Loading...</td></tr>';

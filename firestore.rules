@@ -114,8 +114,15 @@ service cloud.firestore {
                     && request.resource.data.name is string && request.resource.data.name.size() <= 100;
       allow read, delete: if isAdmin() || isStaff();
     }
+    // Mga setting na pampubliko (hal. kung bukas ang online enrollment); admin lang ang makakabago
+    match /config/{key} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     match /enroll_inbox/{id} {
-      allow create: if request.resource.data.keys().size() <= 80;
+      // Tumatanggap lang kapag binuksan ng admin ang enrollment (config/enrollment.open)
+      allow create: if request.resource.data.keys().size() <= 80
+                    && get(/databases/$(database)/documents/config/enrollment).data.get('open', false) == true;
       allow read, delete: if isAdmin();
     }
   }

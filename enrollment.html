@@ -114,19 +114,22 @@ body{font-family:Arial,sans-serif;background:#f0f2f8;min-height:100vh}
     <div class="school-name">Dr. Bonifacio A. Masilungan Integrated National High School</div>
     <div class="school-sub">Brgy. Lalayat, San Jose, Batangas | School ID: 307714</div>
   </div>
-  <div class="header-right">Online Enrollment<br>SY 2026-2027</div>
+  <div class="header-right">Online Enrollment<br>SY <span class="enSY">2026-2027</span></div>
 </div>
 
 <div class="main">
 
+  <!-- Habang tinitingnan kung bukas ang enrollment -->
+  <div class="form-card" id="enrollStatus"><div class="form-body" style="text-align:center;color:var(--g5);padding:40px 20px">Sandali lang...</div></div>
+
   <!-- Intro card -->
-  <div class="form-card">
+  <div class="form-card" id="enrollCard" style="display:none">
     <div class="form-title">📋 BASIC EDUCATION ENROLLMENT FORM</div>
     <div class="form-subtitle">THIS FORM IS NOT FOR SALE — Annex 2 | Online Version</div>
     <div class="form-body">
       <div style="font-size:12px;color:var(--g5);background:#fffbe6;border:1px solid #f5c842;border-radius:8px;padding:12px;margin-bottom:16px;line-height:1.7">
         <strong>📌 PANUTO:</strong> Punan ang lahat ng required fields. Pagkatapos mag-submit, kailangan mong magpadala o personal na magdala ng mga sumusuporta na dokumento (PSA Birth Certificate, Form 138/SF9) sa school.<br>
-        <strong>📅 Enrollment Period:</strong> School Year 2026–2027
+        <strong>📅 Enrollment Period:</strong> School Year <span class="enSY">2026-2027</span>
       </div>
 
       <!-- Enrollment Type -->
@@ -394,7 +397,7 @@ body{font-family:Arial,sans-serif;background:#f0f2f8;min-height:100vh}
           • Form 138 / SF9 (Report Card)<br>
           • 2x2 ID Photo<br>
           • Barangay Clearance (optional)<br><br>
-          <strong>Subject ng email:</strong> ENROLLMENT 2026-2027 - [Iyong Buong Pangalan]
+          <strong>Subject ng email:</strong> ENROLLMENT <span class="enSY">2026-2027</span> - [Iyong Buong Pangalan]
         </div>
 
         <div class="method-info" id="personalInfo">
@@ -463,6 +466,26 @@ var firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
+
+// Bukas ba ang enrollment? (config/enrollment, binabago ng admin). Sarado kapag walang setting.
+var ENROLL_SY = '2026-2027';
+function escE(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+db.collection('config').doc('enrollment').get().then(function(d) {
+  var c = d.exists ? d.data() : {};
+  if (c.sy) ENROLL_SY = String(c.sy);
+  document.querySelectorAll('.enSY').forEach(function(e) { e.textContent = ENROLL_SY; });
+  var st = document.getElementById('enrollStatus');
+  if (c.open === true) { st.style.display = 'none'; document.getElementById('enrollCard').style.display = ''; return; }
+  st.innerHTML = '<div class="form-title">📋 ONLINE ENROLLMENT</div><div class="form-body" style="text-align:center;padding:36px 20px">' +
+    '<div style="font-size:44px;margin-bottom:10px">🔒</div>' +
+    '<div style="font-size:18px;font-weight:700;color:var(--navy);margin-bottom:8px">Sarado pa ang Online Enrollment</div>' +
+    '<div style="font-size:14px;color:var(--g7);line-height:1.6;max-width:520px;margin:0 auto">' +
+    (c.note ? escE(c.note) : 'Hintayin ang opisyal na anunsyo ng paaralan kung kailan magbubukas ang enrollment.') + '</div>' +
+    '<div style="font-size:12px;color:var(--g5);margin-top:16px">Para sa mga tanong, makipag-ugnayan sa DBAMINHS Registrar\'s Office o mag-email sa 307714@deped.gov.ph.</div>' +
+    '<a href="index.html" style="display:inline-block;margin-top:18px;color:var(--orange);font-weight:700;text-decoration:none">← Bumalik sa Homepage</a></div>';
+}).catch(function() {
+  document.getElementById('enrollStatus').innerHTML = '<div class="form-body" style="text-align:center;padding:30px">Hindi ma-load ang enrollment. I-refresh ang page.</div>';
+});
 
 var enrollType = '';
 var submitMethod = '';
@@ -598,7 +621,7 @@ function submitEnrollment() {
     refNum: refNum,
     enrollType: enrollType,
     submissionMethod: submitMethod,
-    schoolYear: '2026-2027',
+    schoolYear: ENROLL_SY,
     // Student info
     psaNo: document.getElementById('psaNo').value.trim(),
     lrn: document.getElementById('lrn').value.trim(),
@@ -653,7 +676,7 @@ function submitEnrollment() {
     if (submitMethod === 'email') {
       infoHtml = '📧 <strong>Susunod na hakbang:</strong><br>I-scan at i-email ang iyong mga dokumento sa:<br>' +
         '<strong>307714@deped.gov.ph</strong><br><br>' +
-        'Subject: <strong>ENROLLMENT 2026-2027 - ' + lastName + ', ' + firstName + '</strong><br><br>' +
+        'Subject: <strong>ENROLLMENT ' + ENROLL_SY + ' - ' + lastName + ', ' + firstName + '</strong><br><br>' +
         'Mga kailangang i-attach:<br>• PSA Birth Certificate<br>• Form 138 / SF9<br>• 2x2 ID Photo';
     } else {
       infoHtml = '🏫 <strong>Susunod na hakbang:</strong><br>Personal na dalhin ang mga dokumento sa:<br>' +
@@ -664,7 +687,7 @@ function submitEnrollment() {
     document.getElementById('submissionInfo').innerHTML = infoHtml;
     toast('Enrollment application submitted!', 'su');
   }).catch(function(err) {
-    toast('Error: ' + err.message, 'er');
+    toast(err && err.code === 'permission-denied' ? 'Sarado na ang online enrollment. I-refresh ang page.' : 'Error: ' + err.message, 'er');
     btn.disabled = false;
     btn.textContent = '📤 I-SUBMIT ANG ENROLLMENT APPLICATION';
   });

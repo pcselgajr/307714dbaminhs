@@ -4562,3 +4562,10 @@ function openLegal(kind) {
   document.getElementById('legalModal').style.display = 'flex';
 }
 function closeLegal() { document.getElementById('legalModal').style.display = 'none'; }
+
+// Ipakita lang ang "Mag-Enroll Online" kapag binuksan ng admin ang enrollment (config/enrollment)
+try {
+  db.collection('config').doc('enrollment').get().then(function(d) {
+    if (d.exists && d.data().open === true) document.querySelectorAll('.enroll-link').forEach(function(e) { e.style.display = ''; });
+  }).catch(function() {});
+} catch (e) {}
