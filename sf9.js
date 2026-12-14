@@ -1,6 +1,6 @@
 // ============================================
 // SF9 (LEARNER'S PERFORMANCE REPORT): kapareho ng format ng SF9 sheet ng paaralan
-// (Electronic Class Record, "SF9" tab): dalawang A4 portrait na pahina, Bookman Old Style.
+// (Electronic Class Record, "SF9" tab): dalawang pahina sa kalahati ng letter (5.5 x 8.5 in, portrait), Bookman Old Style.
 //   Pahina 1: header, learner info, liham sa magulang, Learning Progress and Achievement
 //             (Core / Elective, Units, Final Grade, Remarks, General Average), Performance Descriptors
 //   Pahina 2: Attendance, Teacher's Comments (awtomatiko ayon sa term average), pirma ng magulang,
@@ -173,20 +173,21 @@ function sf9Learner(ctx, lrn) {
 }
 
 var SF9_CSS =
-  '@page{size:A4 portrait;margin:9mm}' +
+  '@page{size:5.5in 8.5in;margin:4mm}' +
   '*{box-sizing:border-box}' +
   'body{margin:0;font-family:"Bookman Old Style","Bookman","URW Bookman","URW Bookman L","Book Antiqua",Georgia,serif;font-size:10.5pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#e5e7eb}' +
-  '.sheet{width:192mm;height:278mm;margin:0 auto;border:2.2px solid #000;padding:6mm 6mm 4mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
+  // Kalahati ng letter (5.5 x 8.5 in), portrait: idinisenyo sa 192 x 304 mm at pinaliit sa 67.5% (gaya ng 58% scale ng SF9 sheet)
+  '.sheet{width:192mm;height:304mm;zoom:0.675;margin:0 auto;border:2.2px solid #000;padding:7mm 6mm 5mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
   '.sheet:last-child{page-break-after:auto;break-after:auto}' +
   '@media screen{.sheet{margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.18)}}' +
   '.c{text-align:center}.b{font-weight:bold}.i{font-style:italic}' +
   '.hdr{display:flex;align-items:center;justify-content:space-between}.hdr img{width:21mm;height:21mm;object-fit:contain}' +
   '.hdr .t{flex:1;text-align:center;line-height:1.25;font-size:10pt}' +
   '.u{border-bottom:1px solid #000;display:inline-block;min-height:1.25em;vertical-align:bottom}' +
-  'table.g{width:100%;border-collapse:collapse}table.g td,table.g th{border:1px solid #000;padding:1mm 1.5mm;font-size:10pt;vertical-align:middle}table.g.tight td,table.g.tight th{padding:0.55mm 1.2mm;font-size:9pt}' +
+  'table.g{width:100%;border-collapse:collapse}table.g td,table.g th{border:1px solid #000;padding:1.6mm 1.5mm;font-size:10.5pt;vertical-align:middle}table.g.tight td,table.g.tight th{padding:1.05mm 1.2mm;font-size:10pt}' +
   'table.g th{font-weight:bold;text-align:center}' +
   'table.g td.n{text-align:center}.grey{background:#a6a6a6 !important}' +
-  'table.d{margin:1mm 0 0 14mm;border-collapse:collapse}table.d td,table.d th{padding:0 6mm;font-size:9.5pt;text-align:center;line-height:1.25}' +
+  'table.d{margin:1mm 0 0 14mm;border-collapse:collapse}table.d td,table.d th{padding:0.3mm 6mm;font-size:10pt;text-align:center;line-height:1.3}' +
   'table.a{width:100%;border-collapse:collapse}table.a td,table.a th{border:1px solid #000;font-size:10pt;text-align:center;padding:1.4mm 0.6mm}' +
   '.box{border:1px solid #000}.line{border-bottom:1px solid #000}' +
   '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:13px}' +
@@ -243,17 +244,17 @@ function sf9Page1(ctx, L) {
     '<td>Grade:</td><td><span class="u c" style="width:90%">' + sf9Esc(ctx.gradeLevel) + '</span></td>' +
     '<td>Section:</td><td><span class="u c" style="width:100%">' + sf9Esc(ctx.section) + '</span></td></tr>' +
     '<tr><td colspan="2">Track (SHS only): <span class="u c" style="width:52%">' + sf9Esc(ctx.track) + '</span></td><td colspan="4"></td></tr></table>' +
-    '<div style="margin-top:3mm;line-height:1.38">Dear Parents,<br>' +
+    '<div style="margin-top:5mm;line-height:1.5">Dear Parents,<br>' +
     '<span style="padding-left:16mm">This Performance Report presents your child\'s progress and achievement</span><br>in the different learning areas.<br>' +
     '<span style="padding-left:16mm">The school welcomes you to reach out should you wish to know more about your</span><br>child\'s learning and performance.</div>' +
-    '<table style="width:100%;margin-top:4mm;border-collapse:collapse"><tr>' +
+    '<table style="width:100%;margin-top:7mm;border-collapse:collapse"><tr>' +
     '<td style="width:46%;text-align:center"><div class="b line">' + sf9Esc(ctx.schoolHead) + '</div>' + sf9Esc(ctx.schoolHeadTitle) + '</td><td></td>' +
     '<td style="width:44%;text-align:center"><div class="b line">' + (sf9Esc(ctx.adviser) || '&nbsp;') + '</div>Adviser</td></tr></table>' +
-    '<div class="c b" style="margin-top:3mm;margin-bottom:1mm">LEARNING PROGRESS AND ACHIEVEMENT</div>' +
+    '<div class="c b" style="margin-top:6mm;margin-bottom:1.5mm">LEARNING PROGRESS AND ACHIEVEMENT</div>' +
     '<table class="g' + tight + '"><thead><tr><th rowspan="2" style="width:' + (showUnits ? '41' : '46') + '%">Learning Areas</th><th colspan="3">TERM</th>' +
     (showUnits ? '<th rowspan="2" style="width:9%">Units</th>' : '') + '<th rowspan="2" style="width:10%">Final<br>Grade</th><th rowspan="2" style="width:15%">Remarks</th></tr>' +
     '<tr><th style="width:8.5%">T1</th><th style="width:8.5%">T2</th><th style="width:8.5%">T3</th></tr></thead><tbody>' + body + '</tbody></table>' +
-    '<div class="b" style="margin-top:2.5mm">PERFORMANCE DESCRIPTORS</div>' +
+    '<div class="b" style="margin-top:5mm">PERFORMANCE DESCRIPTORS</div>' +
     '<table class="d"><tr><th>Grading Scale</th><th>Descriptors</th><th>Remarks</th></tr>' +
     '<tr><td>90-100</td><td>Advancing</td><td>Passed</td></tr><tr><td>80-89</td><td>Benchmarking</td><td>Passed</td></tr>' +
     '<tr><td>75-79</td><td>Connecting</td><td>Passed</td></tr><tr><td>65-74</td><td>Developing</td><td>Failed</td></tr>' +
@@ -271,7 +272,7 @@ function sf9Page2(ctx, L) {
   }).join('');
   var tot = function(v) { return v === undefined || v === null || v === '' ? '' : sf9Esc(v); };
   var comments = ['Term 1', 'Term 2', 'Term 3'].map(function(t, i) {
-    return '<tr><td style="border:1px solid #000;padding:1.5mm 2mm;height:20mm;vertical-align:top;font-size:10pt"><div class="b" style="font-size:9.5pt">' + t + '</div>' +
+    return '<tr><td style="border:1px solid #000;padding:1.5mm 2mm;height:25mm;vertical-align:top;font-size:10pt"><div class="b" style="font-size:9.5pt">' + t + '</div>' +
       '<div style="padding:1mm 3mm 0;line-height:1.35">' + sf9Esc(L.comments[i]) + '</div></td></tr>';
   }).join('');
   var sig = ['Term 1', 'Term 2', 'Term 3'].map(function(t) {
@@ -285,15 +286,15 @@ function sf9Page2(ctx, L) {
     '<tr><th>No. of Days Absent</th>' + absRow + '<td class="b">' + tot(a.absent) + '</td></tr></table>' +
     '<div class="c b" style="margin:6mm 0 1.5mm">TEACHER\'S COMMENTS / REMARKS</div>' +
     '<table style="width:100%;border-collapse:collapse">' + comments + '</table>' +
-    '<div class="c b" style="margin:5mm 0 1mm">PARENT/S GUARDIAN\'S SIGNATURE</div>' +
-    '<table style="width:100%;border-collapse:collapse;line-height:1.7">' + sig + '</table>' +
-    '<div class="c b" style="margin:7mm 0 2mm">CERTIFICATE OF TRANSFER</div>' +
+    '<div class="c b" style="margin:8mm 0 2mm">PARENT/S GUARDIAN\'S SIGNATURE</div>' +
+    '<table style="width:100%;border-collapse:collapse;line-height:2">' + sig + '</table>' +
+    '<div class="c b" style="margin:10mm 0 3mm">CERTIFICATE OF TRANSFER</div>' +
     '<div style="line-height:1.8">This is to certify that the above-named learner has satisfactorily completed the requirements for the grade level indicated.</div>' +
     '<div style="margin-top:3mm;line-height:1.9">Admitted to Grade: <span class="u" style="width:22mm"></span><br>Eligible for Admission to Grade: <span class="u" style="width:12mm"></span></div>' +
     '<table style="width:100%;border-collapse:collapse;margin-top:4mm"><tr><td style="width:50%;vertical-align:bottom">Approved:</td>' +
     '<td style="text-align:center"><div class="line" style="height:6mm"></div>Adviser</td></tr></table>' +
     '<div style="width:47%;margin-top:11mm;text-align:center"><div class="line"></div>' + sf9Esc(ctx.schoolHeadTitle) + '</div>' +
-    '<div class="c b" style="margin:7mm 0 3mm">CANCELLATION OF ELIGIBILITY TO TRANSFER</div>' +
+    '<div class="c b" style="margin:10mm 0 3mm">CANCELLATION OF ELIGIBILITY TO TRANSFER</div>' +
     '<div>Admitted in: <span class="u" style="width:65mm"></span> Date: <span class="u" style="width:45mm"></span></div>' +
     '<div style="width:47%;margin-top:11mm;text-align:center"><div class="line"></div>School Head</div>' +
     '</div>';
@@ -317,7 +318,7 @@ function printSF9Batch(lrns, cls) {
   var script = 'function sf9P(m){if(m==="back"&&document.getElementById("rv").checked)m="backrev";document.body.setAttribute("data-m",m);' +
     'setTimeout(function(){window.print();},60);}window.onafterprint=function(){document.body.setAttribute("data-m","all");};';
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style></head><body data-m="all">' +
-    '<div class="bar" style="flex-wrap:wrap"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner</span>' +
+    '<div class="bar" style="flex-wrap:wrap"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner &middot; papel: kalahati ng letter (5.5 x 8.5 in)</span>' +
     '<button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat (' + (lrns.length * 2) + ' pahina)</button>' +
     '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang (' + lrns.length + ')</button>' +
     '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang (' + lrns.length + ')</button>' +
@@ -352,7 +353,7 @@ function selectStudentForSF9(all) {
   modal.dataset.lrn = '';
   document.getElementById('gradeEditModalContent').innerHTML =
     '<div style="font-size:16px;font-weight:700;color:#1B2A4A;margin-bottom:4px">&#128438; Print SF9 &mdash; ' + sf9Esc(cls) + '</div>' +
-    '<div style="font-size:12px;color:#666;margin-bottom:10px">Pareho sa format ng SF9 sheet: dalawang A4 na pahina bawat learner (harap at likod). Lalabas muna ang preview bago i-print.</div>' +
+    '<div style="font-size:12px;color:#666;margin-bottom:10px">Pareho sa format ng SF9 sheet: dalawang pahina bawat learner (harap at likod), sa kalahati ng letter (5.5 x 8.5 in). Lalabas muna ang preview bago i-print.</div>' +
     '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(true)">Piliin lahat</button>' +
     '<button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(false)">Alisin lahat</button></div>' +
     '<div style="max-height:46vh;overflow:auto;border:1px solid #E0E4EF;border-radius:10px">' + rows + '</div>' +
