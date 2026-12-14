@@ -173,11 +173,11 @@ function sf9Learner(ctx, lrn) {
 }
 
 var SF9_CSS =
-  '@page{size:5.5in 8.5in;margin:4mm}' +
+  '@page{size:5.5in 8.5in;margin:2.5mm 4mm 4mm}' +
   '*{box-sizing:border-box}' +
   'body{margin:0;font-family:"Bookman Old Style","Bookman","URW Bookman","URW Bookman L","Book Antiqua",Georgia,serif;font-size:10.5pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#e5e7eb}' +
   // Kalahati ng letter (5.5 x 8.5 in), portrait: idinisenyo sa 192 x 304 mm at pinaliit sa 67.5% (gaya ng 58% scale ng SF9 sheet)
-  '.sheet{width:192mm;height:304mm;zoom:0.675;margin:0 auto;border:2.2px solid #000;padding:7mm 6mm 5mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
+  '.sheet{width:192mm;height:306mm;zoom:0.675;margin:0 auto;border:2.2px solid #000;padding:2.5mm 6mm 5mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
   '.sheet:last-child{page-break-after:auto;break-after:auto}' +
   '@media screen{.sheet{margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.18)}}' +
   '.c{text-align:center}.b{font-weight:bold}.i{font-style:italic}' +
@@ -279,7 +279,7 @@ function sf9Page2(ctx, L) {
     return '<tr><td style="width:40%;text-align:right;padding:2mm 1mm 0" class="b">' + t + '</td><td style="width:44%" class="line"></td><td></td></tr>';
   }).join('');
   return '<div class="sheet back">' +
-    '<div class="i" style="font-family:Arial,sans-serif;font-size:8pt;margin:-3mm 0 4mm">' + sf9Esc(L.name) + '</div>' +
+    '<div class="i" style="font-family:Arial,sans-serif;font-size:8pt;margin:0 0 3mm">' + sf9Esc(L.name) + '</div>' +
     '<table class="a"><tr><th style="width:15%">Month</th>' + SF9_MONTHS.map(function(m) { return '<th>' + m + '</th>'; }).join('') + '<th style="width:13%">Total</th></tr>' +
     '<tr><th>No. of Class Days</th>' + daysRow + '<td class="b">' + tot(a.totalDays) + '</td></tr>' +
     '<tr><th>No. of Days Present</th>' + presRow + '<td class="b">' + tot(a.present) + '</td></tr>' +
