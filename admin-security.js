@@ -128,6 +128,12 @@ function resetUserAccount(acct, temp) {
                              accountId: acct.id, loginIds: [acct.id, acct.lrn, acct.eid, acct.email], mustChange: true}).then(function() {
       if (oldUid && oldUid !== idn.uid) return db.collection('roles').doc(oldUid).delete().catch(function() {});
     }).then(function() {
+      // Burahin ang naiwang login ng lumang account (hal. naka-link na personal email)
+      if (!oldUid || oldUid === idn.uid) return;
+      return db.collection('login_map').where('uid', '==', oldUid).get().then(function(snap) {
+        return Promise.all(snap.docs.map(function(d) { return db.collection('login_map').doc(d.id).delete(); }));
+      }).catch(function(e) { console.warn('login_map cleanup:', e && e.code); });
+    }).then(function() {
       return atomicUpdate('accounts', [], function(cur) {
         cur.forEach(function(a) { if (a.id === acct.id) { delete a.pw; a.uid = idn.uid; a.authEmail = idn.email; a.resetAt = new Date().toISOString(); } });
         return cur;

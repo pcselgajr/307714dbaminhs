@@ -69,6 +69,20 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isAdmin();
       allow write: if isSuper() || (isAdmin() && !id.matches('admin:.*'));
+      // Personal email ng user (para sa Forgot Password): ang na-verify na email lang niya mismo
+      allow create: if hasRole() && request.auth.token.email_verified == true
+                    && id == request.auth.token.email.lower()
+                    && request.resource.data.keys().hasOnly(['email', 'uid', 'loginId'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.loginId is string && request.resource.data.loginId.size() <= 100;
+      // Sariling entry: puwedeng palitan ang email (sariling Auth email lang) at ang naka-encrypt na email
+      allow update: if hasRole() && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.loginId == resource.data.loginId
+                    && request.resource.data.keys().hasOnly(['email', 'uid', 'loginId', 'seal'])
+                    && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
+                    && (!('seal' in request.resource.data) || (request.resource.data.seal is list && request.resource.data.seal.size() <= 2));
     }
 
     // Grade Lock na ipinapatupad ng server

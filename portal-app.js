@@ -133,13 +133,16 @@ if(!id||!pw){toast('Please enter your ID and password.','er');return}
 if(!auth){toast('Hindi pa handa ang login. I-refresh ang page.','er');return}
 setLoginBusy(true);
 lookupLogin(id).then(function(map){
-  if(map&&map.email){
-    return auth.signInWithEmailAndPassword(map.email,pw).then(function(){ return afterPortalSignIn(true); });
+  if(map&&(map.email||map.seal)){
+    return signInWithLoginMap(map,pw).then(function(){ return afterPortalSignIn(true); }).then(function(){
+      if(auth.currentUser&&window.portalRole) return syncLinkedEmail(pw);
+    });
   }
   return legacyPortalLogin(id,pw);
 }).catch(function(err){
   console.warn('Login error:',err&&err.code);
-  toast(friendlyAuthError(err),'er');
+  if(err&&err.code==='portal/linked-email'){toast('Mali ang ID o password. Kung nag-reset ka ng password gamit ang email, mag-login muna gamit ang EMAIL mo.','er');}
+  else toast(friendlyAuthError(err),'er');
   if(auth.currentUser) auth.signOut();
 }).then(function(){ setLoginBusy(false); });
 }
@@ -234,6 +237,8 @@ function saveChangePassword(){
   u.reauthenticateWithCredential(cred).then(function(){ return u.updatePassword(np); }).then(function(){
     return db.collection('roles').doc(u.uid).update({mustChange:false}).catch(function(){});
   }).then(function(){
+    if(typeof syncLinkedEmail==='function') return syncLinkedEmail(np,cur);
+  }).then(function(){
     if(window.portalRole) window.portalRole.mustChange=false;
     document.getElementById('chPwModal').style.display='none';
     toast('Napalitan na ang password mo.','su');
@@ -325,17 +330,7 @@ function closeForgotPasswordModal() {
   document.getElementById('forgotPasswordModal').style.display = 'none';
 }
 
-function openForgotPassword() {
-  var body = '<p style="font-size:13px;color:var(--g5);margin-bottom:14px">' +
-    'Ipadala ang iyong ID. Beberipikahin ng admin ng paaralan kung ikaw nga ito, at bibigyan ka ng <strong>pansamantalang password</strong> (personal o sa adviser mo). Papalitan mo ito pagka-login.' +
-    '</p>' +
-    '<div class="fg"><label>LRN / Employee ID / Email</label><input type="text" id="fpId" placeholder="Enter your ID or email"></div>' +
-    '<div class="fg"><label>Buong pangalan</label><input type="text" id="fpName" placeholder="Hal. Juan Dela Cruz"></div>' +
-    '<div class="fg"><label>Paano ka makokontak (hal. section/adviser o cellphone)</label><input type="text" id="fpNote" placeholder="Hal. Grade 10 - Diamond, Gng. Santos"></div>' +
-    '<button class="btn btn-p btn-full" onclick="submitPasswordResetRequest()">Ipadala ang Request</button>';
-  document.getElementById('forgotPasswordModalContent').innerHTML = body;
-  document.getElementById('forgotPasswordModal').style.display = 'flex';
-}
+// openForgotPassword: nasa account-email.js
 
 function submitPasswordResetRequest() {
   var id = document.getElementById('fpId').value.trim();
