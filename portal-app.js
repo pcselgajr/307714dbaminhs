@@ -104,6 +104,7 @@ listenForChanges(function() {
   if (typeof updateGradeLockPanel === 'function') updateGradeLockPanel();
   if (curUser && curUser.type === 'teacher' && typeof updateGradeView === 'function') { try { updateGradeView(); } catch (e) {} }
   if (typeof renderGradeRequestList === 'function') renderGradeRequestList();
+  if (curUser && curUser.type === 'teacher' && typeof renderAdviserResets === 'function') { var _pr=document.getElementById('tdPwReset'); if (_pr && _pr.style.display !== 'none') renderAdviserResets(); }
   if (curUser && curUser.type === 'student' && typeof loadStudentSchedule === 'function') loadStudentSchedule();
   if (typeof updateSYLabels === 'function') updateSYLabels();
     populateSectionDropdowns();
@@ -359,6 +360,7 @@ var done=function(){
   // Burahin ang pribadong datos sa memory; public na datos lang ang matitira
   Object.keys(_cache).forEach(function(k){ if(!isPublicKey(k)) delete _cache[k]; });
   accounts=[];
+  try{ _arLast=''; }catch(e){}
   refreshDataAccess();
   toast('Logged out successfully');
 };
@@ -432,7 +434,7 @@ lookupLogin(newAcc.id).then(function(m){
 
 
 function sdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['sdGrades','sdSched','sdTasks','sdAtt','sdAnn'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
-function tdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['tdClasses','tdGrade','tdAttendance','tdQuiz','tdSchedule','tdTasks','tdAnnounce'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
+function tdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['tdClasses','tdGrade','tdAttendance','tdQuiz','tdSchedule','tdTasks','tdAnnounce','tdPwReset'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
 function pdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['pdGrades','pdAtt','pdMsg'].forEach(function(x){document.getElementById(x).style.display=x===id?'block':'none'})}
 
 var tt;

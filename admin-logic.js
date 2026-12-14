@@ -337,8 +337,13 @@ function confirmNotDup(d,kind){
 
 function rP(){document.getElementById('pB').innerHTML=P.map(function(p){var d=dupOf(p);return '<tr><td><strong>'+p.name+'</strong>'+(d?'<div style="font-size:11px;color:#b45309;margin-top:3px" title="May kaparehong pangalan na sa listahan">&#9888;&#65039; Posibleng doble: '+d.name+' ('+(p.type==='Student'?'LRN '+(d.lrn||'—')+', '+(d.grade||''):'EID '+(d.eid||'—'))+')</div>':'')+'</td><td><span class="badge b-pe">'+p.type+'</span></td><td>'+p.email+'</td><td style="font-family:monospace;font-size:12px">'+p.idnum+'</td><td>'+formatDate(p.date)+'</td><td><div class="ab"><button class="abtn apv" title="Approve" onclick="apv('+p.id+')">&#10003;</button><button class="abtn del" title="Reject" onclick="rej('+p.id+')">&#10005;</button></div></td></tr>'}).join('')}
 
+// Na-reset na ng adviser (portal_data/adviserResets) pagkatapos ng request: hindi na kailangang aksyunan
+function pwDoneByAdviser(r){
+  var d=(loadData('adviserResets',{})||{})[r.accountId];
+  return !!(d && r.requestedAt && String(d.at||'').slice(0,10) >= String(r.requestedAt).slice(0,10));
+}
 function rPwReset(){
-  var pending = PWRESET.filter(function(r){ return r.status==='pending'; });
+  var pending = PWRESET.filter(function(r){ return r.status==='pending' && !pwDoneByAdviser(r); });
   var countEl = document.getElementById('pwResetCount');
   if (countEl) countEl.textContent = pending.length;
   var tbody = document.getElementById('pwB');

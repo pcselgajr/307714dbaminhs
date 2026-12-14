@@ -233,7 +233,7 @@ function dashPendingItems() {
   var items = [];
   var pend = (typeof P !== 'undefined' && P) ? P.length : 0;
   if (pend) items.push({n: pend, label: 'sign-up na naghihintay ng approval', page: 'pending', color: 'var(--o)'});
-  var pw = (typeof PWRESET !== 'undefined' && PWRESET) ? PWRESET.filter(function(r) { return r.status === 'pending'; }).length : 0;
+  var pw = (typeof PWRESET !== 'undefined' && PWRESET) ? PWRESET.filter(function(r) { return r.status === 'pending' && !(typeof pwDoneByAdviser === 'function' && pwDoneByAdviser(r)); }).length : 0;
   if (pw) items.push({n: pw, label: 'password reset request', page: 'pwreset', color: 'var(--wa)'});
   var en = loadData('enrollments', []) || [];
   if (!Array.isArray(en)) en = Object.values(en);

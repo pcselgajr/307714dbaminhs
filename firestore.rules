@@ -16,6 +16,8 @@ service cloud.firestore {
     function isAdminViewer() { return hasRole() && myRole() in ['super', 'principal', 'viewer']; }
     function isStaff() { return hasRole() && myRole() in ['super', 'principal', 'teacher']; }
     function userRoles() { return ['student', 'parent', 'teacher']; }
+    // Role ng ibang user (para sa adviser reset: estudyante lang ang puwedeng i-reset ng teacher)
+    function roleOfUid(u) { return get(/databases/$(database)/documents/roles/$(u)).data.role; }
 
     // Mga document na nababasa kahit hindi naka-login (homepage at DTR)
     function isPublicRead(key) {
@@ -31,7 +33,7 @@ service cloud.firestore {
     // Mga document na puwedeng baguhin ng teacher
     function isStaffKey(key) {
       return key in ['scheduleMeta', 'quizzes', 'announcements', 'assignments',
-                     'gradeRelease', 'gradeStudentRelease', 'gradeLock']
+                     'gradeRelease', 'gradeStudentRelease', 'gradeLock', 'adviserResets']
         || key.matches('(attendance|schedule|gradeReq)_.*');
     }
     // Grade sheet: hindi na mababago ng teacher kapag naka-lock (locks/{section_term})
@@ -54,14 +56,18 @@ service cloud.firestore {
     match /roles/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdminViewer());
       allow list: if isAdmin();
-      allow create: if isSuper() || (isAdmin() && request.resource.data.role in userRoles());
+      allow create: if isSuper() || (isAdmin() && request.resource.data.role in userRoles())
+                    // adviser reset: bagong student identity na kailangang magpalit ng password
+                    || (isStaff() && request.resource.data.role == 'student' && request.resource.data.mustChange == true
+                        && request.resource.data.keys().hasOnly(['role', 'loginId', 'name', 'email', 'mustChange', 'updated', 'accountId']));
       allow update: if isSuper()
                     || (isAdmin() && resource.data.role in userRoles() && request.resource.data.role in userRoles())
                     // ang user mismo: puwede lang alisin ang "mustChange" pagkatapos magpalit ng password
                     || (signedIn() && request.auth.uid == uid
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
                         && request.resource.data.mustChange == false);
-      allow delete: if isSuper() || (isAdmin() && resource.data.role in userRoles());
+      allow delete: if isSuper() || (isAdmin() && resource.data.role in userRoles())
+                    || (isStaff() && resource.data.role == 'student');
     }
 
     // LRN / Employee ID / email -> panloob na Auth email (kailangan bago mag-login)
@@ -83,6 +89,11 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['email', 'uid', 'loginId', 'seal'])
                     && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
                     && (!('seal' in request.resource.data) || (request.resource.data.seal is list && request.resource.data.seal.size() <= 2));
+      // Adviser reset: ilipat ang login ng estudyante sa bagong student identity
+      allow update: if isStaff() && !id.matches('admin:.*')
+                    && roleOfUid(resource.data.uid) == 'student'
+                    && roleOfUid(request.resource.data.uid) == 'student'
+                    && request.resource.data.keys().hasOnly(['email', 'uid', 'loginId']);
     }
 
     // Grade Lock na ipinapatupad ng server
@@ -101,7 +112,7 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['loginId', 'name', 'note', 'at'])
                     && request.resource.data.loginId is string && request.resource.data.loginId.size() <= 100
                     && request.resource.data.name is string && request.resource.data.name.size() <= 100;
-      allow read, delete: if isAdmin();
+      allow read, delete: if isAdmin() || isStaff();
     }
     match /enroll_inbox/{id} {
       allow create: if request.resource.data.keys().size() <= 80;
