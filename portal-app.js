@@ -1301,6 +1301,68 @@ function buildTermGradeTable(term, section, termData, lrn) {
   return {html: html, complete: complete, avg: avg, missing: missing, expected: expected};
 }
 
+// Isang table para sa lahat ng term (parang SF9): Subject | Term 1 | Term 2 | Term 3 | Final | Remarks
+// shownData = { Term_1: data, Term_2: data, ... } para lang sa mga term na naka-release at nakikita ng learner
+function buildConsolidatedGradeTable(section, lrn, shownData) {
+  var terms = ['Term_1', 'Term_2', 'Term_3'];
+  var info = {}, subjects = [];
+  terms.forEach(function(t) {
+    if (!shownData[t]) return;
+    var res = buildTermGradeTable(t, section, shownData[t], lrn);
+    info[t] = { exp: res.expected, g: ((shownData[t][lrn] || {}).grades) || {}, complete: res.complete, avg: res.avg, missing: res.missing };
+    res.expected.forEach(function(s) { if (subjects.indexOf(s) === -1) subjects.push(s); });
+  });
+  var hasT3 = !!info['Term_3'];
+  var cellStyle = 'text-align:center;white-space:nowrap';
+  var html = '<div style="overflow-x:auto"><table><thead><tr><th>Subject</th>';
+  terms.forEach(function(t) { html += '<th style="' + cellStyle + '">' + t.replace('_', ' ') + '</th>'; });
+  html += '<th style="' + cellStyle + '">Final</th><th>Remarks</th></tr></thead><tbody>';
+  subjects.forEach(function(s) {
+    var isMAPEH = s === 'MAPEH';
+    html += '<tr style="' + (isMAPEH ? 'background:#f0f7ff;font-weight:600' : '') + '"><td>' + (isMAPEH ? '&#128900; ' : '') + gradeEsc(s) + '</td>';
+    var vals = [], gap = false;
+    terms.forEach(function(t) {
+      var I = info[t];
+      if (!I) { html += '<td style="' + cellStyle + ';color:var(--g4)">&ndash;</td>'; return; }
+      if (I.exp.indexOf(s) === -1) { html += '<td style="' + cellStyle + ';background:#fafafa"></td>'; return; }
+      var v = I.g[s];
+      if (v === undefined || v === null || v === '') { gap = true; html += '<td style="' + cellStyle + '"><span class="badge" style="background:#FEF3C7;color:#92400E">Wala pa</span></td>'; return; }
+      vals.push(Number(v));
+      html += '<td style="' + cellStyle + ';' + (v < 75 ? 'color:#ef4444' : '') + '"><strong>' + v + '</strong></td>';
+    });
+    var fin = (hasT3 && !gap && vals.length) ? Math.round(vals.reduce(function(a, b) { return a + b; }, 0) / vals.length) : null;
+    html += '<td style="' + cellStyle + '">' + (fin === null ? '<span style="color:var(--g4)">&ndash;</span>' : '<strong>' + fin + '</strong>') + '</td>';
+    if (fin !== null) html += '<td><span class="badge ' + (fin >= 75 ? 'b-g' : 'b-r') + '">' + (fin >= 75 ? 'Passed' : 'Failed') + '</span></td>';
+    else if (vals.length && vals[vals.length - 1] < 75) html += '<td><span class="badge b-r">Needs help</span></td>';
+    else html += '<td style="font-size:12px;color:var(--g5)">In progress</td>';
+    html += '</tr>';
+  });
+  // General Average row
+  html += '<tr style="background:#f9f9f9;border-top:2px solid #ddd"><td><strong>General Average</strong></td>';
+  var avgs = [], allComplete = true;
+  terms.forEach(function(t) {
+    var I = info[t];
+    if (!I) { html += '<td style="' + cellStyle + ';color:var(--g4)">&ndash;</td>'; return; }
+    if (!I.complete) { allComplete = false; html += '<td style="' + cellStyle + ';color:var(--g5)">&mdash;</td>'; return; }
+    avgs.push(I.avg);
+    html += '<td style="' + cellStyle + '"><strong style="font-size:15px;color:' + (I.avg >= 75 ? '#22c55e' : '#ef4444') + '">' + I.avg + '</strong></td>';
+  });
+  var ga = (hasT3 && allComplete && avgs.length) ? Math.round(avgs.reduce(function(a, b) { return a + b; }, 0) / avgs.length * 10) / 10 : null;
+  html += '<td style="' + cellStyle + '">' + (ga === null ? '<span style="color:var(--g4)">&ndash;</span>' : '<strong style="font-size:16px;color:' + (ga >= 75 ? '#22c55e' : '#ef4444') + '">' + ga + '</strong>') + '</td>';
+  html += ga === null ? '<td></td>' : '<td><span class="badge ' + (ga >= 75 ? 'b-g' : 'b-r') + '">' + (ga >= 75 ? 'Passed' : 'Failed') + '</span></td>';
+  html += '</tr></tbody></table></div>';
+  // Mga paalala
+  var notes = [];
+  terms.forEach(function(t) {
+    var I = info[t];
+    if (I && !I.complete && I.missing.length) notes.push(t.replace('_', ' ') + ': ' + I.missing.length + ' subject ang wala pang grade');
+  });
+  html += '<div style="font-size:12px;color:var(--g5);margin-top:8px">&ndash; = hindi pa naka-release &nbsp;·&nbsp; Ang Final at General Average ay lalabas kapag na-release na ang Term 3 at kumpleto ang lahat ng grade.';
+  if (notes.length) html += '<br><span style="color:#92400E">' + gradeEsc(notes.join(' · ')) + '. Makipag-ugnayan sa adviser kung matagal nang walang grade.</span>';
+  html += '</div>';
+  return html;
+}
+
 function loadStudentGrades() {
   if (!curUser || curUser.type !== 'student') return;
   var lrn = curUser.lrn || curUser.id;
@@ -1325,6 +1387,7 @@ function loadStudentGrades() {
 
   var html = '<h3>&#128202; My Grades</h3>';
   var shown = 0;
+  var shownData = {};
 
   releasedTerms.forEach(function(term) {
     var key = 'grades_' + (grade || '').replace(/\s/g, '_') + '_' + term;
@@ -1336,9 +1399,10 @@ function loadStudentGrades() {
     var studentReleaseKey = (grade || '').replace(/\s/g,'_') + '_' + term + '_' + lrn;
     if (studentRelease[studentReleaseKey] === false) return; // hidden only if explicitly set to false
 
-    html += buildTermGradeTable(term, grade, data, lrn).html;
+    shownData[term] = data;
     shown++;
   });
+  if (shown) html += buildConsolidatedGradeTable(grade, lrn, shownData);
 
   if (!shown) html += '<div style="padding:24px;text-align:center;color:var(--g5);font-size:14px">&#128274; Wala ka pang grade na naka-release. Lalabas ito kapag nai-upload at nai-release na ng adviser mo.</div>';
   el.innerHTML = html || '<div style="padding:24px;text-align:center;color:var(--g5);font-size:14px">&#128274; Wala ka pang grade na naka-release. Lalabas ito kapag nai-upload at nai-release na ng adviser mo.</div>';
@@ -1748,6 +1812,7 @@ function loadParentGrades() {
 
   var html = '<h3>&#128202; Child\'s Grades &mdash; ' + childName + '</h3>';
   var termAvgs = {};
+  var pShown = {};
 
   releasedTerms.forEach(function(term) {
     var gradeKey = 'grades_' + (childGrade || '').replace(/\s/g, '_') + '_' + term;
@@ -1760,9 +1825,11 @@ function loadParentGrades() {
 
     if (record.name) childName = record.name;
     var res = buildTermGradeTable(term, childGrade, data, lrn);
-    html += res.html;
+    pShown[term] = data;
     if (res.complete) termAvgs[term] = res.avg;
   });
+  if (Object.keys(pShown).length) html += buildConsolidatedGradeTable(childGrade, lrn, pShown);
+  else html += '<div style="padding:24px;text-align:center;color:var(--g5);font-size:14px">&#128274; Wala pang grade na naka-release para sa iyong anak.</div>';
 
   el.innerHTML = html;
 
