@@ -173,13 +173,17 @@ function sf9Learner(ctx, lrn) {
 }
 
 var SF9_CSS =
-  '@page{size:5.5in 8.5in;margin:2.5mm 4mm 4mm}' +
+  // Walang margin ang page; ang posisyon ng kahon ay itinatakda ng sf9Off() (default: 2.5 mm mula itaas, 4 mm mula kaliwa),
+  // at puwedeng iusog pataas/pakaliwa kapag may sariling puwang ang printer
+  '@page{size:5.5in 8.5in;margin:0}' +
   '*{box-sizing:border-box}' +
   'body{margin:0;font-family:"Bookman Old Style","Bookman","URW Bookman","URW Bookman L","Book Antiqua",Georgia,serif;font-size:10.5pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#e5e7eb}' +
   // Kalahati ng letter (5.5 x 8.5 in), portrait: idinisenyo sa 192 x 304 mm at pinaliit sa 67.5% (gaya ng 58% scale ng SF9 sheet)
-  '.sheet{width:192mm;height:306mm;zoom:0.675;margin:0 auto;border:2.2px solid #000;padding:2.5mm 6mm 5mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}' +
-  '.sheet:last-child{page-break-after:auto;break-after:auto}' +
-  '@media screen{.sheet{margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.18)}}' +
+  // Bawat pahina ay isang .pg na eksaktong kasinlaki ng papel; nasa loob ang .sheet (pinaliit), na inilalagay ng sf9Off()
+  '.pg{width:5.5in;height:8.49in;position:relative;overflow:hidden;background:#fff;page-break-after:always;break-after:page}' +
+  '.set .pg:last-child{page-break-after:auto;break-after:auto}' +
+  '.sheet{width:192mm;height:306mm;zoom:0.675;border:2.2px solid #000;padding:2.5mm 6mm 5mm;background:#fff;position:absolute;left:5.93mm;top:3.7mm;overflow:hidden}' +
+  '@media screen{.pg{margin:12px auto;box-shadow:0 2px 12px rgba(0,0,0,.25)}}' +
   '.c{text-align:center}.b{font-weight:bold}.i{font-style:italic}' +
   '.hdr{display:flex;align-items:center;justify-content:space-between}.hdr img{width:21mm;height:21mm;object-fit:contain}' +
   '.hdr .t{flex:1;text-align:center;line-height:1.25;font-size:10pt}' +
@@ -194,7 +198,7 @@ var SF9_CSS =
   '.bar button{padding:8px 16px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}' +
   '.bar button.alt{background:#fff;color:#1B2A4A}.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}' +
   '.set{display:none}body[data-m=all] #s-all,body[data-m=front] #s-front,body[data-m=back] #s-back,body[data-m=backrev] #s-backrev{display:block}' +
-  '@media print{.bar{display:none}body{background:#fff}.sheet{margin:0;box-shadow:none}}';
+  '@media print{.bar{display:none}body{background:#fff}.pg{margin:0;box-shadow:none}}';
 
 function sf9FmtG(v) { return v === null || v === undefined ? '' : String(v); }
 
@@ -309,20 +313,28 @@ function printSF9Batch(lrns, cls) {
   if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
   var ctx = sf9Context(cls);
   var learners = lrns.map(function(l) { return sf9Learner(ctx, l); });
-  var pages = learners.map(function(L) { return sf9Page1(ctx, L) + sf9Page2(ctx, L); }).join('');
+  var pg = function(h) { return '<div class="pg">' + h + '</div>'; };
+  var pages = learners.map(function(L) { return pg(sf9Page1(ctx, L)) + pg(sf9Page2(ctx, L)); }).join('');
   var title = lrns.length === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + lrns.length + ')';
   w.document.open();
   // Para sa printer na hindi kusang nagpi-print sa magkabilang side: "Harap lang" muna, saka "Likod lang"
-  var fronts = learners.map(function(L) { return sf9Page1(ctx, L); });
-  var backs = learners.map(function(L) { return sf9Page2(ctx, L); });
+  var fronts = learners.map(function(L) { return pg(sf9Page1(ctx, L)); });
+  var backs = learners.map(function(L) { return pg(sf9Page2(ctx, L)); });
   var script = 'function sf9P(m){if(m==="back"&&document.getElementById("rv").checked)m="backrev";document.body.setAttribute("data-m",m);' +
-    'setTimeout(function(){window.print();},60);}window.onafterprint=function(){document.body.setAttribute("data-m","all");};';
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style></head><body data-m="all">' +
+    'setTimeout(function(){window.print();},60);}window.onafterprint=function(){document.body.setAttribute("data-m","all");};' +
+    'function sf9Off(){var x=parseFloat(document.getElementById("ox").value)||0,y=parseFloat(document.getElementById("oy").value)||0;' +
+    'document.getElementById("offcss").textContent=".sheet{left:"+((4-x)/0.675).toFixed(2)+"mm;top:"+((2.5-y)/0.675).toFixed(2)+"mm}";' +
+    'try{localStorage.setItem("sf9Off",x+","+y);}catch(e){}}' +
+    'try{var o=(localStorage.getItem("sf9Off")||"0,0").split(",");document.getElementById("ox").value=o[0]||0;document.getElementById("oy").value=o[1]||0;}catch(e){}sf9Off();';
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style><style id="offcss"></style></head><body data-m="all">' +
     '<div class="bar" style="flex-wrap:wrap"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner &middot; papel: kalahati ng letter (5.5 x 8.5 in)</span>' +
     '<button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat (' + (lrns.length * 2) + ' pahina)</button>' +
     '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang (' + lrns.length + ')</button>' +
     '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang (' + lrns.length + ')</button>' +
-    '<label title="Gamitin kapag baligtad ang pagkakasunod ng lumabas sa printer"><input type="checkbox" id="rv"> Baligtarin ang order ng likod</label></div>' +
+    '<label title="Gamitin kapag baligtad ang pagkakasunod ng lumabas sa printer"><input type="checkbox" id="rv"> Baligtarin ang order ng likod</label>' +
+    '<span style="display:flex;gap:8px;align-items:center;border-left:1px solid rgba(255,255,255,.3);padding-left:12px" title="Kapag malayo ang printout sa itaas o kaliwa ng papel, lagyan ng bilang (mm). Tatandaan ito.">Iusog: ' +
+    '<label>&#8593; <input id="oy" type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:52px;padding:4px;border-radius:6px;border:none"> mm</label>' +
+    '<label>&#8592; <input id="ox" type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:52px;padding:4px;border-radius:6px;border:none"> mm</label></span></div>' +
     '<div class="set" id="s-all">' + pages + '</div><div class="set" id="s-front">' + fronts.join('') + '</div>' +
     '<div class="set" id="s-back">' + backs.join('') + '</div><div class="set" id="s-backrev">' + backs.slice().reverse().join('') + '</div>' +
     '<script>' + script + '<\/script></body></html>');
