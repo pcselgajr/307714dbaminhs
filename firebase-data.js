@@ -157,27 +157,113 @@ function friendlyAuthError(err) {
   return 'May problema: ' + ((err && err.message) || err);
 }
 
-// Load data mula sa Firestore papunta sa cache.
-// Kapag naka-login (may role): buong collection. Kung hindi: ang mga public document lang.
-function loadAllFromFirebase(callback) {
-  var p;
-  if (hasDataAccess()) {
-    p = db.collection('portal_data').get().then(function(snapshot) {
-      snapshot.forEach(function(doc) {
-        try { _cache[doc.id] = JSON.parse(doc.data().data); } catch (e) {}
+// ============================================
+// PAGBASA NG DATOS (para makatipid sa Firestore reads)
+//  - "all":    admin at guro: buong portal_data collection
+//  - "scoped": estudyante at magulang: ang mga document lang na kailangan nila
+//              (window.SCOPED_KEYS(), hal. grades ng sariling section), isa-isang binabantayan
+//  - "public": hindi naka-login: mga public document lang
+// ============================================
+var _listenCallbacks = [], _unsubs = [], _listenMode = null, _scoped = {};
+function _dataMode() {
+  if (!hasDataAccess()) return 'public';
+  var r = window.portalRole || {};
+  return (r.role === 'student' || r.role === 'parent') && typeof window.SCOPED_KEYS === 'function' ? 'scoped' : 'all';
+}
+function _fireListeners() { _listenCallbacks.forEach(function(cb) { try { cb(); } catch (e) { console.error(e); } }); }
+function _publicKeys() {
+  var keys = PUBLIC_KEYS.slice();
+  try { if (typeof window.EXTRA_PUBLIC_KEYS === 'function') keys = keys.concat(window.EXTRA_PUBLIC_KEYS() || []); } catch (e) {}
+  return keys;
+}
+function _scopedKeyList() {
+  var keys = [];
+  try { keys = window.SCOPED_KEYS() || []; } catch (e) { console.warn('SCOPED_KEYS:', e); }
+  return keys.filter(function(k, i) { return k && keys.indexOf(k) === i; });
+}
+function _clearScoped() {
+  Object.keys(_scoped).forEach(function(k) { try { _scoped[k](); } catch (e) {} });
+  _scoped = {};
+}
+// Bantayan ang mga document (real-time); nagre-resolve kapag dumating na ang unang kopya ng lahat
+function _watchKeys(keys) {
+  return Promise.all(keys.filter(function(k) { return !_scoped[k]; }).map(function(k) {
+    return new Promise(function(res) {
+      var first = true;
+      _scoped[k] = db.collection('portal_data').doc(k).onSnapshot(function(doc) {
+        if (doc.exists) { try { _cache[k] = JSON.parse(doc.data().data); } catch (e) {} }
+        if (first) { first = false; res(); return; }
+        _watchMoreScoped();
+        _fireListeners();
+      }, function(err) {
+        console.warn('Hindi mabasa:', k, err && err.code);
+        if (first) { first = false; res(); }
       });
     });
+  }));
+}
+// Ang listahan ng kailangang document ay nakadepende sa naunang nabasa (hal. accounts -> section),
+// kaya inuulit hanggang wala nang bagong key (hanggang 4 na beses)
+function _watchScoped() {
+  var round = 0;
+  var step = function() {
+    var want = _scopedKeyList().filter(function(k) { return !_scoped[k]; });
+    if (!want.length || round++ >= 4) return Promise.resolve();
+    return _watchKeys(want).then(step);
+  };
+  return step();
+}
+function _watchMoreScoped() {
+  if (_listenMode !== 'scoped') return;
+  var want = _scopedKeyList().filter(function(k) { return !_scoped[k]; });
+  if (want.length) _watchKeys(want).then(_fireListeners);
+}
+
+// Isang listener para sa buong collection (admin at guro); nagre-resolve sa unang kopya
+var _allUnsub = null, _allReady = null;
+function _ensureAll() {
+  if (_allReady) return _allReady;
+  _allReady = new Promise(function(res) {
+    var first = true;
+    _allUnsub = db.collection('portal_data').onSnapshot(function(snapshot) {
+      snapshot.docChanges().forEach(function(change) {
+        if (change.type === 'modified' || change.type === 'added') {
+          try { _cache[change.doc.id] = JSON.parse(change.doc.data().data); } catch (e) {}
+        }
+      });
+      if (first) { first = false; res(); return; }
+      _fireListeners();
+    }, function(err) {
+      console.warn('Listener stopped:', err && err.code);
+      _allUnsub = null; _allReady = null;
+      if (first) { first = false; res(); }
+    });
+  });
+  return _allReady;
+}
+function _clearAll() {
+  if (_allUnsub) { try { _allUnsub(); } catch (e) {} }
+  _allUnsub = null; _allReady = null;
+}
+
+// Load data mula sa Firestore papunta sa cache
+function loadAllFromFirebase(callback) {
+  var mode = _dataMode(), p;
+  if (mode === 'all') {
+    // Ang real-time listener na rin ang nagbabasa (isang beses lang binabasa ang bawat document)
+    p = _ensureAll();
+  } else if (mode === 'scoped') {
+    // Ang mga listener na rin ang nagbabasa (isang read bawat document, hindi dalawa)
+    p = _watchScoped();
   } else {
-    var keys = PUBLIC_KEYS.slice();
-    try { if (typeof window.EXTRA_PUBLIC_KEYS === 'function') keys = keys.concat(window.EXTRA_PUBLIC_KEYS() || []); } catch (e) {}
-    p = Promise.all(keys.map(function(k) {
+    p = Promise.all(_publicKeys().map(function(k) {
       return db.collection('portal_data').doc(k).get().then(function(doc) {
         if (doc.exists) { try { _cache[k] = JSON.parse(doc.data().data); } catch (e) {} }
       }).catch(function(err) { console.warn('Hindi mabasa:', k, err && err.code); });
     }));
   }
   p.then(function() {
-    console.log('Data loaded from Firebase! Keys:', Object.keys(_cache).join(', '));
+    console.log('Data loaded from Firebase (' + mode + '). Keys:', Object.keys(_cache).length);
     if (callback) callback();
   }).catch(function(err) {
     console.error('Firebase load error:', err);
@@ -185,34 +271,30 @@ function loadAllFromFirebase(callback) {
   });
 }
 
-// Real-time na pag-update. Kapag naka-login: buong collection; kung hindi: mga public document lang.
-var _listenCallbacks = [], _unsubs = [], _listenMode = null;
+// Real-time na pag-update ayon sa mode
 function _applyListeners() {
-  var mode = hasDataAccess() ? 'all' : 'public';
-  if (mode === _listenMode || !_listenCallbacks.length) return;
+  var mode = _dataMode();
+  if (mode === _listenMode || !_listenCallbacks.length) {
+    if (mode === 'scoped' && _listenMode === 'scoped') _watchMoreScoped();
+    return;
+  }
   _unsubs.forEach(function(u) { try { u(); } catch (e) {} });
   _unsubs = [];
+  if (mode !== 'scoped') _clearScoped();
+  if (mode !== 'all') _clearAll();
   _listenMode = mode;
-  var fire = function() { _listenCallbacks.forEach(function(cb) { try { cb(); } catch (e) { console.error(e); } }); };
   var onErr = function(err) { console.warn('Listener stopped:', err && err.code); };
   if (mode === 'all') {
-    _unsubs.push(db.collection('portal_data').onSnapshot(function(snapshot) {
-      snapshot.docChanges().forEach(function(change) {
-        if (change.type === 'modified' || change.type === 'added') {
-          try { _cache[change.doc.id] = JSON.parse(change.doc.data().data); } catch (e) {}
-        }
-      });
-      fire();
-    }, onErr));
+    _ensureAll().then(_fireListeners);
+  } else if (mode === 'scoped') {
+    _watchScoped().then(_fireListeners);
   } else {
-    var keys = PUBLIC_KEYS.slice();
-    try { if (typeof window.EXTRA_PUBLIC_KEYS === 'function') keys = keys.concat(window.EXTRA_PUBLIC_KEYS() || []); } catch (e) {}
-    keys.forEach(function(k) {
+    _publicKeys().forEach(function(k) {
       var first = true;
       _unsubs.push(db.collection('portal_data').doc(k).onSnapshot(function(doc) {
         if (doc.exists) { try { _cache[k] = JSON.parse(doc.data().data); } catch (e) {} }
         if (first) { first = false; return; }
-        fire();
+        _fireListeners();
       }, onErr));
     });
   }

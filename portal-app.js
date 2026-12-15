@@ -4222,3 +4222,37 @@ try {
     if (d.exists && d.data().open === true) document.querySelectorAll('.enroll-link').forEach(function(e) { e.style.display = ''; });
   }).catch(function() {});
 } catch (e) {}
+
+// ============================================
+// MGA DOCUMENT NA KAILANGAN NG ESTUDYANTE AT MAGULANG (para makatipid sa Firestore reads)
+// Hindi na binabasa ang buong database: ang pangkalahatang datos at ang sa sariling section lang.
+// ============================================
+window.SCOPED_KEYS = function() {
+  var keys = ['settings', 'news', 'events', 'achievements', 'alumni', 'gallery', 'history',
+              'accounts', 'students', 'teachers', 'announcements', 'assignments', 'quizzes',
+              'gradeRelease', 'gradeStudentRelease', 'gradeLock', 'scheduleMeta', 'resources', 'elibrary'];
+  var r = window.portalRole || {}, u = auth && auth.currentUser;
+  var list = (typeof _cache !== 'undefined' && _cache.accounts) || [];
+  var me = (typeof curUser !== 'undefined' && curUser) ||
+    list.find(function(a) { return u && a.uid === u.uid; }) ||
+    list.find(function(a) { return a.id === r.accountId || a.id === r.loginId; });
+  if (!me) return keys;
+  var secs = [];
+  if (me.type === 'student' && me.grade) secs.push(me.grade);
+  if (me.type === 'parent' && me.childLrn) {
+    var kid = ((_cache.students) || []).find(function(s) { return s.lrn === me.childLrn; });
+    if (kid && kid.grade) secs.push(kid.grade);
+  }
+  secs.forEach(function(sec) {
+    var k = String(sec).replace(/\s/g, '_');
+    ['Term_1', 'Term_2', 'Term_3'].forEach(function(t) { keys.push('grades_' + k + '_' + t); });
+    keys.push('attendance_' + k, 'schedule_' + k);
+  });
+  // Resulta ng mga quiz para sa sariling section (para makita kung nasagutan na)
+  if (me.type === 'student') {
+    ((_cache.quizzes) || []).forEach(function(q) {
+      if (q && q.id && (q.section === me.grade || q.section === 'All')) keys.push('quiz_results_' + q.id);
+    });
+  }
+  return keys;
+};
