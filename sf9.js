@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261216e';
+var SF9_VERSION = '20261216f';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -89,6 +89,11 @@ function sf9Context(cls) {
 
 function sf9Students(cls) {
   var list = (loadData('students', DEFAULT_STUDENTS) || []).filter(function(s) { return s.grade === cls && s.status === 'Active'; });
+  // Kasama ang mga nasa SF1 na in-import ng adviser pero wala pa sa Students
+  if (typeof sf1MlRows === 'function') {
+    var have = {}; list.forEach(function(s) { have[s.lrn] = 1; });
+    sf1MlRows(cls).forEach(function(r) { if (!have[r.lrn]) list.push({lrn: r.lrn, name: r.name, gender: r.gender, grade: cls, status: 'Active'}); });
+  }
   // Lalaki muna, saka babae; alpabetikal ayon sa apelyido (gaya ng class record)
   var male = list.filter(function(s) { return /^m/i.test(s.gender || ''); }), female = list.filter(function(s) { return !/^m/i.test(s.gender || ''); });
   var srt = function(a) { return typeof sortByLastName === 'function' ? sortByLastName(a, function(s) { return s.name; }) : a; };
@@ -102,6 +107,8 @@ function sf9Learner(ctx, lrn) {
   var recName = '';
   SF9_TERMS.forEach(function(t) { var r = ctx.termData[t][lrn]; if (!recName && r && r.name) recName = r.name; });
   // Kung galing sa SF1: opisyal na pangalan na may middle name (APELYIDO, PANGALAN EXT. GITNA)
+  var ml = (typeof sf1MlFind === 'function' && ctx.cls) ? sf1MlFind(ctx.cls, lrn) : null;
+  if (ml && ml.last) student = Object.assign({}, student, {sf1: true, last: ml.last, first: ml.first, mid: ml.mid, ext: ml.ext});
   var sf1Name = (student.sf1 && student.last) ? student.last + ', ' + [student.first, student.ext, student.mid].filter(Boolean).join(' ') : '';
   var name = String(sf1Name || recName || student.name || lrn).toUpperCase();
   var rows = [], below = {Term_1: 0, Term_2: 0, Term_3: 0}, termVals = {Term_1: [], Term_2: [], Term_3: []};
@@ -537,6 +544,7 @@ function selectStudentForSF9(all) {
   document.getElementById('gradeEditModalContent').innerHTML =
     '<div style="font-size:16px;font-weight:700;color:#1B2A4A;margin-bottom:4px">&#128438; Print SF9 &mdash; ' + sf9Esc(cls) + '</div>' +
     '<div style="font-size:12px;color:#666;margin-bottom:10px">Pareho sa format ng SF9 sheet: dalawang pahina bawat learner (harap at likod), sa kalahati ng letter (5.5 x 8.5 in). Lalabas muna ang preview bago i-print.</div>' +
+    '<button onclick="openTeacherSF1(\'' + sf9Esc(cls).replace(/'/g, '&#39;') + '\')" style="width:100%;margin-bottom:8px;padding:9px;background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128229; Import SF1 mula sa LIS (pangalan, middle name, birthdate)</button>' +
     '<button onclick="openSF9Info()" style="width:100%;margin-bottom:10px;padding:9px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128197; Edad at Attendance (birthdate at days present kada buwan)</button>' +
     '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(true)">Piliin lahat</button>' +
     '<button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(false)">Alisin lahat</button></div>' +

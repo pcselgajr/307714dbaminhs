@@ -100,8 +100,8 @@ function sf1ParseSheet(name, ws) {
 }
 
 // Hulaan ang section sa portal mula sa nakasulat sa SF1
-function sf1GuessSection(text, grade) {
-  var secs = getSections().map(function(s) { return typeof s === 'object' ? s.name : s; });
+function sf1GuessSection(text, grade, list) {
+  var secs = list || getSections().map(function(s) { return typeof s === 'object' ? s.name : s; });
   var w = String(text || '').toUpperCase().replace(/[^A-Z0-9Ñ ]/g, ' ').split(/\s+/).filter(function(x) { return x.length > 2 && !/^(GRADE|SECTION)$/.test(x); });
   if (!w.length) return '';
   var best = '', bs = 0;
@@ -186,24 +186,54 @@ function sf1Hint(st, b) {
   return ' <i>(sa SF1: ' + sf1Esc(r.name) + ' ' + r.lrn + (best.ld <= 2 ? ' — ' + best.ld + ' digit ang iba' : ' — parehong pangalan, ibang LRN') + '; suriin kung alin ang tama)</i>';
 }
 
+// Ipasok ang mga row ng SF1 sa listahan ng students (ayon sa LRN; walang binubura)
+function sf1MergeInto(cur, section, rows, now) {
+  var maxId = 0, n = 0, seen = {}; cur.forEach(function(s) { if (s.id > maxId) maxId = s.id; });
+  rows.forEach(function(r) {
+    if (!r.lrn || seen[r.lrn]) return; seen[r.lrn] = 1; n++;
+    var o = {lrn: r.lrn, name: r.name, last: r.last, first: r.first, mid: r.mid, ext: r.ext, grade: section, sf1: true, sf1At: now};
+    if (r.gender) o.gender = r.gender;
+    var i = cur.findIndex(function(s) { return String(s.lrn) === r.lrn; });
+    if (i > -1) Object.keys(o).forEach(function(k) { cur[i][k] = o[k]; });
+    else { o.id = ++maxId; o.contact = ''; o.status = 'Active'; o.gender = o.gender || ''; cur.unshift(o); }
+  });
+  return n;
+}
+
+// Mga SF1 na in-import ng adviser (portal_data/masterlist_<section>): kusang ipasok sa Students
+var _sf1Merging = false;
+function sf1MergeMasterlists() {
+  if (_sf1Merging || typeof _cache === 'undefined') return Promise.resolve();
+  if (typeof secIsAdmin === 'function' && !secIsAdmin()) return Promise.resolve();
+  var todo = Object.keys(_cache).filter(function(k) {
+    var m = _cache[k]; return k.indexOf('masterlist_') === 0 && m && m.at && m.section && Array.isArray(m.rows) && m.mergedAt !== m.at;
+  });
+  if (!todo.length) return Promise.resolve();
+  _sf1Merging = true;
+  var done = 0;
+  return atomicUpdate('students', [], function(cur) {
+    done = 0;
+    todo.forEach(function(k) { var m = _cache[k]; done += sf1MergeInto(cur, m.section, m.rows, m.at); });
+    return cur;
+  }).then(function(next) {
+    S = next;
+    return Promise.all(todo.map(function(k) {
+      var at = _cache[k].at;
+      return atomicUpdate(k, {}, function(m) { if (m && m.at === at) m.mergedAt = at; return m; });
+    }));
+  }).then(function() {
+    try { rS(); rP(); uS(); } catch (e) {}
+    toast('Naipasok sa Students ang SF1 mula sa adviser (' + todo.length + ' section, ' + done + ' learner).', 'su');
+  }).catch(function(e) { console.warn('sf1MergeMasterlists:', e); }).then(function() { _sf1Merging = false; });
+}
+
 function sf1Save() {
   if (!_sf1Parsed) return;
   var btn = document.getElementById('sf1SaveBtn'); if (btn) { btn.disabled = true; btn.style.opacity = '.6'; btn.textContent = 'Sine-save…'; }
   var now = new Date().toISOString(), total = 0;
   var blocks = _sf1Parsed.filter(function(b) { return b.section && b.rows.length; });
   atomicUpdate('students', [], function(cur) {
-    var maxId = 0; cur.forEach(function(s) { if (s.id > maxId) maxId = s.id; });
-    blocks.forEach(function(b) {
-      var seen = {};
-      b.rows.forEach(function(r) {
-        if (seen[r.lrn]) return; seen[r.lrn] = 1; total++;
-        var o = {lrn: r.lrn, name: r.name, last: r.last, first: r.first, mid: r.mid, ext: r.ext, grade: b.section, sf1: true, sf1At: now};
-        if (r.gender) o.gender = r.gender;
-        var i = cur.findIndex(function(s) { return String(s.lrn) === r.lrn; });
-        if (i > -1) Object.keys(o).forEach(function(k) { cur[i][k] = o[k]; });
-        else { o.id = ++maxId; o.contact = ''; o.status = 'Active'; o.gender = o.gender || ''; cur.unshift(o); }
-      });
-    });
+    blocks.forEach(function(b) { total += sf1MergeInto(cur, b.section, b.rows, now); });
     return cur;
   }).then(function(next) {
     S = next;

@@ -219,7 +219,8 @@ function syncDtrRoster() {
       tries++;
       if (typeof P !== 'undefined' && P && window.currentAdmin) {
         clearInterval(wait);
-        syncInboxes().then(function() { syncLocks(); syncDtrRoster(); startInboxListeners(); try { uS(); } catch (e) {} });
+        syncInboxes().then(function() { syncLocks(); syncDtrRoster(); startInboxListeners(); try { uS(); } catch (e) {}
+          try { if (typeof sf1MergeMasterlists === 'function') { sf1MergeMasterlists(); setInterval(sf1MergeMasterlists, 120000); } } catch (e) {} });
       } else if (tries > 40) clearInterval(wait);
     }, 500);
   };
