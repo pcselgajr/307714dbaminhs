@@ -387,6 +387,7 @@ newAcc.grade=document.getElementById('sGradeSection').value||'TBA';
 newAcc.gender=document.getElementById('sGender').value||'';
 if(!newAcc.lrn){toast('Please enter LRN.','er');return}
 if(!/^[0-9]{12}$/.test(newAcc.lrn)){toast('Ang LRN ay dapat 12 numero.','er');return}
+if((document.getElementById('sLrn2')||{value:newAcc.lrn}).value.trim()!==newAcc.lrn){toast('Hindi magkapareho ang dalawang LRN na tinype. Pakisuri.','er');return}
 if(!newAcc.gender){toast('Please select your gender.','er');return}
 newAcc.id=newAcc.lrn;
 }else if(signupType==='t'){

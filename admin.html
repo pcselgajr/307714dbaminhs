@@ -232,7 +232,7 @@ tr:hover td{background:var(--cr)}
 <table id="eT"><thead><tr><th>Event</th><th>Date</th><th>Time</th><th>Venue</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eB"></tbody></table></div></div>
 
 <!-- STUDENTS -->
-<div class="pg" id="pg-students"><div class="panel"><div class="ph"><h3>&#127891; Students</h3><div class="pa"><div class="sbox">&#128269;<input placeholder="Search..." oninput="ft('sT',this.value)"></div><button class="btn btn-p btn-sm" onclick="openSM()">+ Add Student</button></div></div>
+<div class="pg" id="pg-students"><div class="panel"><div class="ph"><h3>&#127891; Students</h3><div class="pa"><div class="sbox">&#128269;<input placeholder="Search..." oninput="ft('sT',this.value)"></div><button class="btn btn-s btn-sm" onclick="openSF1Import()" title="I-import ang SF1 bilang masterlist">&#128229; Import SF1</button><button class="btn btn-p btn-sm" onclick="openSM()">+ Add Student</button></div></div>
 <div style="padding:12px 22px;border-bottom:1px solid var(--g2);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
 <select id="filterSection" onchange="filterStudents()" style="padding:7px 12px;border:1.5px solid var(--g2);border-radius:6px;font-size:13px;font-family:var(--fb)">
 <option value="">All Sections</option>
@@ -529,7 +529,7 @@ tr:hover td{background:var(--cr)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="show-password.js?v=20261215z"></script>
 <script src="firebase-data.js?v=20261215z"></script>
-<script src="admin-logic.js?v=20261215z"></script>
+<script src="admin-logic.js?v=20261216a"></script>
 
 <script>
 // INLINE FIX - overrides cached JS
@@ -615,7 +615,8 @@ window.previewImg = function(event) {
 console.log('INLINE FIX LOADED - News form with image upload ready!');
 </script>
 <script src="admin-password-patch.js?v=20261215z"></script>
-<script src="admin-security.js?v=20261215z"></script>
+<script src="admin-security.js?v=20261216a"></script>
 <script src="admin-loads.js?v=20261215z"></script>
+<script src="admin-sf1.js?v=20261216a"></script>
 </body>
 </html>

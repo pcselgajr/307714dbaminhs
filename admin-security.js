@@ -97,7 +97,9 @@ function activatePending(p, overrides) {
   acc.fname = acc.fname || String(p.name || '').split(' ')[0];
   acc.lname = acc.lname || String(p.name || '').split(' ').slice(1).join(' ');
   acc.email = acc.email || p.email || '';
-  if (acc.type === 'student') { acc.lrn = overrides.lrn || acc.lrn || p.idnum; acc.id = acc.lrn; if (overrides.grade) acc.grade = overrides.grade; }
+  if (acc.type === 'student') { acc.lrn = overrides.lrn || acc.lrn || p.idnum; acc.id = acc.lrn; if (overrides.grade) acc.grade = overrides.grade;
+    if (overrides.fname) { acc.fname = overrides.fname; acc.lname = overrides.lname || acc.lname; }
+    if (overrides.mname !== undefined) acc.mname = overrides.mname; }
   else if (acc.type === 'teacher') { acc.eid = overrides.eid || acc.eid || p.idnum; acc.id = acc.eid; }
   else if (acc.type === 'parent') {
     acc.childLrn = acc.childLrn || p.idnum; acc.id = (acc.id || acc.email || '').toLowerCase();

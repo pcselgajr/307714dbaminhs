@@ -558,7 +558,7 @@ Sa cell: <code style="background:var(--w);padding:2px 6px;border-radius:4px;font
 <div style="text-align:center;margin-bottom:18px"><img src="school-logo.png" alt="" style="width:60px;height:60px;border-radius:50%;margin-bottom:6px"><h2 style="font-family:var(--fd);font-size:21px">Create Account</h2><p style="font-size:13px;color:var(--g5)">Register for a DBAMINHS portal account</p></div>
 <div class="tabs" id="sigTabs"><button class="tab act" onclick="stype(this,'s')">Student</button><button class="tab" onclick="stype(this,'t')">Teacher</button><button class="tab" onclick="stype(this,'p')">Parent</button></div>
 <div class="fg-row"><div class="fg"><label>First Name *</label><input id="sf" placeholder="Juan"></div><div class="fg"><label>Last Name *</label><input id="sl" placeholder="Dela Cruz"></div></div>
-<div class="fg" id="fLrn"><label>LRN *</label><input id="sLrn" placeholder="136789012345"></div>
+<div class="fg" id="fLrn"><label>LRN * <span style="font-weight:400;color:var(--g5);font-size:11.5px">(12 numero, makikita sa report card o itanong sa adviser)</span></label><input id="sLrn" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="136789012345" oninput="this.value=this.value.replace(/\D/g,'')"><input id="sLrn2" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="I-type ulit ang LRN" style="margin-top:8px" oninput="this.value=this.value.replace(/\D/g,'')" onpaste="return false"></div>
 <div class="fg" id="fGender"><label>Gender *</label><select id="sGender"><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
 <div class="fg" id="fEmp" style="display:none"><label>Employee ID *</label><input id="sEmp" placeholder="T-2024-001"></div>
 <div class="fg" id="fChild" style="display:none"><label>Child's LRN *</label><input id="sChild" placeholder="Child's LRN"></div>
@@ -652,7 +652,7 @@ Sa cell: <code style="background:var(--w);padding:2px 6px;border-radius:4px;font
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="show-password.js?v=20261215z"></script>
 <script src="firebase-data.js?v=20261215z"></script>
-<script src="portal-app.js?v=20261215z"></script>
+<script src="portal-app.js?v=20261216a"></script>
 <script src="account-email.js?v=20261215z"></script>
 <script src="adviser-reset.js?v=20261215z"></script>
 <script src="sf9.js?v=20261216d"></script>

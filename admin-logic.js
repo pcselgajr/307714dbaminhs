@@ -282,7 +282,7 @@ function rS(){
   var sorted = sortByLastName(S);
   document.getElementById('sB').innerHTML=sorted.map(function(s){
     var genderBadge = s.gender ? '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+(s.gender==='Male'?'#dbeafe':'#fce7f3')+';color:'+(s.gender==='Male'?'#1d4ed8':'#be185d')+'">'+s.gender+'</span>' : '<span style="color:var(--g5);font-size:11px">—</span>';
-    return '<tr><td><input type="checkbox" class="sCb" value="'+s.id+'" onchange="updateSelectedCount()"></td><td style="font-family:monospace;font-size:12px">'+s.lrn+'</td><td><strong>'+s.name.toUpperCase()+'</strong></td><td>'+s.grade+'</td><td>'+genderBadge+'</td><td>'+s.contact+'</td><td><span class="badge '+(s.status==='Active'?'b-ac':'b-in')+'">'+s.status+'</span></td><td><div class="ab"><button class="abtn" title="Edit" onclick="edS('+s.id+')">&#9998;</button><button class="abtn del" title="Delete" onclick="del(\'s\','+s.id+')">&#128465;</button></div></td></tr>';
+    return '<tr><td><input type="checkbox" class="sCb" value="'+s.id+'" onchange="updateSelectedCount()"></td><td style="font-family:monospace;font-size:12px">'+s.lrn+'</td><td><strong>'+s.name.toUpperCase()+'</strong>'+(s.sf1?' <span title="Galing sa SF1 masterlist" style="font-size:10px;padding:1px 6px;border-radius:8px;background:#dcfce7;color:#166534">SF1</span>':'')+'</td><td>'+s.grade+'</td><td>'+genderBadge+'</td><td>'+s.contact+'</td><td><span class="badge '+(s.status==='Active'?'b-ac':'b-in')+'">'+s.status+'</span></td><td><div class="ab"><button class="abtn" title="Edit" onclick="edS('+s.id+')">&#9998;</button><button class="abtn del" title="Delete" onclick="del(\'s\','+s.id+')">&#128465;</button></div></td></tr>';
   }).join('');
   populateSectionFilter();
   updateSelectedCount();
@@ -366,7 +366,7 @@ function confirmNotDup(d,kind){
   return confirm('POSIBLENG DOBLE: May '+(kind==='Student'?'student':'teacher')+' na sa listahan na ganito rin ang pangalan:\n\n'+d.name+' ('+info+')\n\nSigurado ka bang ibang tao ito at gusto mo pa ring ituloy?');
 }
 
-function rP(){document.getElementById('pB').innerHTML=P.map(function(p){var d=dupOf(p);return '<tr><td><strong>'+p.name+'</strong>'+(d?'<div style="font-size:11px;color:#b45309;margin-top:3px" title="May kaparehong pangalan na sa listahan">&#9888;&#65039; Posibleng doble: '+d.name+' ('+(p.type==='Student'?'LRN '+(d.lrn||'—')+', '+(d.grade||''):'EID '+(d.eid||'—'))+')</div>':'')+'</td><td><span class="badge b-pe">'+p.type+'</span></td><td>'+p.email+'</td><td style="font-family:monospace;font-size:12px">'+p.idnum+'</td><td>'+formatDate(p.date)+'</td><td><div class="ab"><button class="abtn apv" title="Approve" onclick="apv('+p.id+')">&#10003;</button><button class="abtn del" title="Reject" onclick="rej('+p.id+')">&#10005;</button></div></td></tr>'}).join('')}
+function rP(){document.getElementById('pB').innerHTML=P.map(function(p){var d=dupOf(p);return '<tr><td><strong>'+p.name+'</strong>'+(d&&!(d.sf1)?'<div style="font-size:11px;color:#b45309;margin-top:3px" title="May kaparehong pangalan na sa listahan">&#9888;&#65039; Posibleng doble: '+d.name+' ('+(p.type==='Student'?'LRN '+(d.lrn||'—')+', '+(d.grade||''):'EID '+(d.eid||'—'))+')</div>':'')+(typeof sf1Badge==='function'?sf1Badge(p):'')+'</td><td><span class="badge b-pe">'+p.type+'</span></td><td>'+p.email+'</td><td style="font-family:monospace;font-size:12px">'+p.idnum+'</td><td>'+formatDate(p.date)+'</td><td><div class="ab"><button class="abtn apv" title="Approve" onclick="apv('+p.id+')">&#10003;</button><button class="abtn del" title="Reject" onclick="rej('+p.id+')">&#10005;</button></div></td></tr>'}).join('')}
 
 // Na-reset na ng adviser (portal_data/adviserResets) pagkatapos ng request: hindi na kailangang aksyunan
 function pwDoneByAdviser(r){
@@ -528,6 +528,7 @@ function apv(id){
   var p=P.find(function(x){return x.id===id});
   if(!p) return;
   
+  if(p.type==='Student'&&typeof sf1ApvStudent==='function'){sf1ApvStudent(p);return;}
   if(p.type==='Student'){
     opM('Approve Student: '+p.name,
       '<p style="margin-bottom:16px;color:var(--g5)">Assign details for <strong>'+p.name+'</strong> before approving:</p>'+
@@ -611,8 +612,13 @@ function confirmApvTeacher(id){
 function rej(id){if(!confirm('Reject this signup?'))return;P=P.filter(function(x){return x.id!==id});syncPending(P);rP();uS();toast('Signup rejected','su')}
 function approveAll(){
   if(!confirm('Approve all '+P.length+' pending signups?\n\nHindi isasama ang may parehong LRN/Employee ID o posibleng dobleng pangalan; maiiwan sila sa listahan para isa-isahin mo.'))return;
-  var skipped=[],approved=[];
+  var skipped=[],approved=[],sf1Auto=[];
   P.forEach(function(p){
+    if(p.type==='Student'&&typeof sf1Match==='function'){
+      var m=sf1Match(p.name,p.idnum,p.grade);
+      if(m&&m.exact&&m.nameOk&&!m.claimed){sf1Auto.push([p,m.exact]);approved.push(p);return;}
+      if(m&&(m.exact||m.sugg.length||sf1Master().some(function(s){return s.grade===p.grade;}))){skipped.push(p.name+' (hindi tugma sa SF1)');return;}
+    }
     if(p.type==='Student'){
       if(S.find(function(x){return x.lrn===p.idnum})){skipped.push(p.name+' (parehong LRN)');return;}
       if(findDupStudent(p.name,p.idnum)){skipped.push(p.name+' (posibleng doble)');return;}
@@ -626,7 +632,10 @@ function approveAll(){
   });
   saveData('students',S);
   saveData('teachers',T);
-  approved.forEach(function(p){ activatePending(p); });
+  var sf1Set=sf1Auto.map(function(x){return x[0];});
+  sf1Auto.forEach(function(x){ sf1DoApprove(x[0],x[1].lrn,x[1].name,x[1].grade,'Active'); });
+  saveData('students',S);
+  approved.forEach(function(p){ if(sf1Set.indexOf(p)===-1) activatePending(p); });
   var ids=approved.map(function(p){return p.id;});
   P=P.filter(function(p){return ids.indexOf(p.id)===-1;});
   if(skipped.length>0) toast(approved.length+' ang na-approve. Naiwan para suriin: '+skipped.join(', '),'er');
