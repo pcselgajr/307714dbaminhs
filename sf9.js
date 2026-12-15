@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261215t';
+var SF9_VERSION = '20261215u';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -184,8 +184,9 @@ var SF9_CSS =
   '.sheet{width:192mm;height:306mm;zoom:0.675;border:2.2px solid #000;padding:2.5mm 6mm 5mm;background:#fff;position:absolute;left:5.93mm;top:3.7mm;overflow:hidden}' +
   '@media screen{.pg{margin:12px auto;box-shadow:0 2px 12px rgba(0,0,0,.25)}}' +
   '.c{text-align:center}.b{font-weight:bold}.i{font-style:italic}' +
-  '.hdr{display:flex;align-items:center;justify-content:space-between}.hdr img{width:21mm;height:21mm;object-fit:contain}' +
-  '.hdr .t{flex:1;text-align:center;line-height:1.25;font-size:10pt}' +
+  // Gaya ng SF9 sheet: malalaking logo na nakadikit sa magkabilang gilid ng header text
+  '.hdr{display:flex;align-items:flex-start;justify-content:center;gap:3mm;margin-top:1mm}.hdr img{width:27mm;height:27mm;object-fit:contain;flex:0 0 27mm;margin-top:1mm}' +
+  '.hdr .t{flex:0 0 auto;text-align:center;line-height:1.25;font-size:10.5pt;white-space:nowrap}' +
   '.u{border-bottom:1px solid #000;display:inline-block;min-height:1.25em;vertical-align:bottom}' +
   'table.g{width:100%;border-collapse:collapse}table.g td,table.g th{border:1px solid #000;padding:1.6mm 1.5mm;font-size:10.5pt;vertical-align:middle}table.g.tight td,table.g.tight th{padding:1.05mm 1.2mm;font-size:10pt}' +
   'table.g th{font-weight:bold;text-align:center}' +
