@@ -197,7 +197,7 @@ var SF9_CSS =
   '.half{width:5.5in;height:100%;position:relative;overflow:hidden;flex:0 0 5.5in}.half.cut{border-left:1px dashed #9ca3af}' +
   'body.rot .lp{transform:rotate(180deg)}' +
   '.set{display:none}body:not(.two) .c2,body.two .c1,body:not(.two) .c2i{display:none}' +
-  'body.ltr .pg{width:8.5in;height:10.99in}' +
+  'body.ltr .pg{width:8.5in;height:10.99in}body.two .calpg{width:11in;height:8.49in}.calbox{position:absolute;left:0;top:0;width:100%;height:100%}' +
   '@media screen{.lp{margin:12px auto;box-shadow:0 2px 12px rgba(0,0,0,.25)}}' +
   '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:8px 14px;font-family:Arial,sans-serif;font-size:13px}' +
   '.bar .row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:3px 0}.bar .small{font-size:12px;opacity:.95}' +
@@ -312,6 +312,33 @@ function sf9Page2(ctx, L) {
 }
 
 // Buksan ang isang print window na may SF9 ng lahat ng ibinigay na LRN
+// Test print na may ruler: ang numerong tumatapat sa gilid ng papel ang ilalagay sa "Iusog"
+function sf9RulerPage() {
+  var h = '', i, v;
+  var lab = 'position:absolute;font:bold 9px Arial,sans-serif;color:#000';
+  // Pahalang na ruler (para sa <-): y = 70 mm, x = 0..110 mm
+  for (i = 0; i <= 110; i++) {
+    var len = i % 10 === 0 ? 7 : (i % 5 === 0 ? 4.5 : 2.5);
+    h += '<div style="position:absolute;left:' + i + 'mm;top:70mm;width:0.25mm;height:' + len + 'mm;background:#000"></div>';
+    if (i % 5 === 0) { v = i === 0 ? '0' : '-' + i; h += '<div style="' + lab + ';left:' + (i - 2) + 'mm;top:' + (70 + len + 0.5) + 'mm;width:5mm;text-align:center">' + v + '</div>'; }
+  }
+  h += '<div style="position:absolute;left:0;top:70mm;width:110mm;height:0.3mm;background:#000"></div>';
+  // Patayong ruler (para sa ↑): x = 70 mm, y = 0..110 mm
+  for (i = 0; i <= 110; i++) {
+    var ln = i % 10 === 0 ? 7 : (i % 5 === 0 ? 4.5 : 2.5);
+    h += '<div style="position:absolute;top:' + i + 'mm;left:70mm;height:0.25mm;width:' + ln + 'mm;background:#000"></div>';
+    if (i % 5 === 0) { v = i === 0 ? '0' : '-' + i; h += '<div style="' + lab + ';top:' + (i - 1.3) + 'mm;left:' + (70 + ln + 0.8) + 'mm">' + v + '</div>'; }
+  }
+  h += '<div style="position:absolute;left:70mm;top:0;height:110mm;width:0.3mm;background:#000"></div>';
+  h += '<div style="position:absolute;left:84mm;top:84mm;width:110mm;font:12px/1.5 Arial,sans-serif;color:#000">' +
+    '<b style="font-size:14px">TEST PRINT (ruler)</b><br>' +
+    '1. Tingnan ang <b>pahalang</b> na ruler: anong numero ang nasa mismong <b>kaliwang gilid ng papel</b>? Ilagay iyon sa <b>&larr;</b>.<br>' +
+    '2. Tingnan ang <b>patayong</b> ruler: anong numero ang nasa mismong <b>itaas na gilid ng papel</b>? Ilagay iyon sa <b>&uarr;</b>.<br>' +
+    '3. Kung putol ang simula ng ruler (hindi kita ang 0), gamitin ang 0.<br>' +
+    '4. I-print ulit ang test para tiyakin, saka ang SF9.</div>';
+  return '<div class="pg calpg"><div class="calbox">' + h + '</div></div>';
+}
+
 // Script ng print window (ginagawang string): pagpili ng papel, harap/likod, at pag-usog
 function sf9PopupInit() {
   var $ = function(id) { return document.getElementById(id); };
@@ -320,7 +347,7 @@ function sf9PopupInit() {
   var two = function() { return $('lay2').checked; };
   var ltr = function() { return $('lay3').checked; };
   window.sf9Show = function(mode) {
-    var lay = two() ? 'two' : 'one', id = lay + '-' + mode;
+    var lay = two() ? 'two' : 'one', id = mode === 'cal' ? 'cal' : lay + '-' + mode;
     if (mode === 'back') id = lay + '-back' + (two() && !$('sw').checked ? 'ns' : '') + ($('rv').checked ? 'rev' : '');
     [].forEach.call(document.querySelectorAll('.set'), function(x) { x.style.display = x.id === id ? 'block' : 'none'; });
     document.body.classList.toggle('rot', two() && mode === 'back' && $('rt').checked);
@@ -375,7 +402,7 @@ function printSF9Batch(lrns, cls) {
     two.backns.push(lp(B[a], B[b]));
     two.all.push(lp(F[a], F[b]), lp(B[b], B[a]));
   }
-  var sets = set('one-all', one.all.join('')) + set('one-front', one.front.join('')) + set('one-back', one.back.join('')) +
+  var sets = set('cal', sf9RulerPage()) + set('one-all', one.all.join('')) + set('one-front', one.front.join('')) + set('one-back', one.back.join('')) +
     set('one-backrev', rev(one.back).join('')) +
     set('two-all', two.all.join('')) + set('two-front', two.front.join('')) + set('two-back', two.back.join('')) +
     set('two-backrev', rev(two.back).join('')) + set('two-backns', two.backns.join('')) + set('two-backnsrev', rev(two.backns).join(''));
@@ -393,6 +420,7 @@ function printSF9Batch(lrns, cls) {
     cnt('(' + (n * 2) + ' pahina)', '(' + (nSheets * 2) + ' pahina)') + '</button>' +
     '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang ' + cnt('(' + n + ')', '(' + nSheets + ' papel)') + '</button>' +
     '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang ' + cnt('(' + n + ')', '(' + nSheets + ' papel)') + '</button>' +
+    '<button class="alt" onclick="sf9P(\'cal\')" title="Mag-print ng ruler para malaman ang eksaktong ilalagay sa Iusog">&#128207; Test print</button>' +
     '<span class="grp">Iusog: <label>&#8593; <input id="oy" ' + inp + '> mm</label><label>&#8592; <input id="ox" ' + inp + '> mm</label></span></div>' +
     '<div class="row small">Sa likod: <label class="c2i"><input type="checkbox" id="sw" onchange="sf9Opt()"> Pagpalitin ang kaliwa at kanan</label>' +
     '<label class="c2i"><input type="checkbox" id="rt" onchange="sf9Opt()"> Baligtarin (180&deg;)</label>' +
