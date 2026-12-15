@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261215y';
+var SF9_VERSION = '20261215z';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -132,6 +132,46 @@ function sf9Learner(ctx, lrn) {
       var nOff = offered.filter(Boolean).length || 1;
       add({name: s, t: t, offered: offered, units: 3 * nOff, final: fin, remarks: fin === null ? '' : (fin >= 75 ? 'Passed' : 'Failed'), counts: true, group: 'elective'});
     });
+  } else if (!ctx.isSHS) {
+    // JHS (Grade 7-10): nakapirming pagkakasunod gaya ng SF9 ng JHS; MAPEH = average ng Music and Arts at PE and Health
+    var used = [];
+    var pick = function(re, not) {
+      var x = ctx.all.find(function(s) { return used.indexOf(s) === -1 && re.test(s) && !(not && not.test(s)); });
+      if (x) used.push(x);
+      return x || '';
+    };
+    var mapehKey = pick(/^\s*mapeh\s*$/i);
+    var areas = [
+      ['Filipino', pick(/filipino/i)],
+      ['English', pick(/english/i)],
+      ['Mathematics', pick(/math/i)],
+      ['Science', pick(/science/i)],
+      ['Araling Panlipunan (AP)', pick(/araling|panlipunan|^\s*ap\s*$/i)],
+      ['GMRC / Values Education', pick(/gmrc|values|edukasyon sa pagpapakatao|^\s*esp\s*$/i)],
+      ['EPP/TLE', pick(/\btle\b|\bepp\b|technology and livelihood|livelihood/i)]
+    ];
+    var musKey = pick(/music/i), peKey = pick(/physical|\bp\.?e\.?\b|health/i);
+    var tv = function(key) { return SF9_TERMS.map(function(t) { return g(t, key); }); };
+    var mus = tv(musKey), pe = tv(peKey);
+    var mapeh = mapehKey ? tv(mapehKey) : SF9_TERMS.map(function(t, i) { return sf9Avg([mus[i], pe[i]]); });
+    var main = areas.map(function(a) { return {name: a[0], t: tv(a[1]), key: true}; });
+    main.push({name: 'MAPEH', t: mapeh, key: true});
+    // Mga subject na hindi tumugma sa listahan (hal. bagong subject): idagdag sa dulo
+    ctx.all.forEach(function(s) { if (used.indexOf(s) === -1 && !sf9Has(s, ['Homeroom'])) main.push({name: s, t: tv(s), key: true}); });
+    yearComplete = main.every(function(r) { return r.t[2] !== null; });
+    var fin = function(r) { var complete = r.t.every(function(v) { return v !== null; }); return complete ? sf9Avg(r.t) : null; };
+    main.forEach(function(r) {
+      r.final = fin(r); r.remarks = r.final === null ? '' : (r.final >= 75 ? 'Passed' : 'Failed');
+      r.counts = true; r.group = 'jhs';
+      if (r.name === 'MAPEH') {
+        add(r);
+        [['Music and Arts', mus], ['Physical Education and Health', pe]].forEach(function(c) {
+          var sub = {name: c[0], t: c[1], sub: true, group: 'jhs', counts: false};
+          sub.final = fin(sub); sub.remarks = '';
+          add(sub);
+        });
+      } else add(r);
+    });
   } else {
     ctx.all.forEach(function(s) {
       if (sf9Has(s, ['Homeroom'])) return;
@@ -147,7 +187,7 @@ function sf9Learner(ctx, lrn) {
   var gen = null, totalUnits = 0;
   rows.forEach(function(r) { if (r.units) totalUnits += r.units; });
   if (yearComplete) {
-    var withF = rows.filter(function(r) { return (r.key || r.group === 'elective' || r.group === 'flat') && r.final !== null; });
+    var withF = rows.filter(function(r) { return !r.sub && (r.key || r.group === 'elective' || r.group === 'flat') && r.final !== null; });
     if (ctx.newSHS) {
       var su = 0, sw = 0;
       withF.forEach(function(r) { su += r.units; sw += r.final * r.units; });
@@ -165,7 +205,7 @@ function sf9Learner(ctx, lrn) {
   SF9_TERMS.forEach(function(t, i) {
     var uploaded = Object.keys(ctx.termData[t]).length > 0;
     if (!uploaded) return;
-    var miss = rows.some(function(r) { return (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
+    var miss = rows.some(function(r) { return !r.sub && (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
     if (miss) missing.push('T' + (i + 1));
   });
   var inf = ((ctx.info || {}).learners || {})[lrn] || {};
@@ -247,6 +287,7 @@ function sf9Page1(ctx, L) {
     for (var k = el.length; k < 3; k++) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
   } else {
     L.rows.forEach(function(r) { body += row(r); });
+    if (!ctx.isSHS) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
   }
   var genRemarks = L.gen === null ? '' : (L.gen >= 75 ? 'Passed' : 'Failed');
   body += '<tr><td colspan="4" class="c b i" style="font-family:Arial,sans-serif;font-size:11pt">General Average</td>' +
