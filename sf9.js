@@ -197,6 +197,7 @@ var SF9_CSS =
   '.half{width:5.5in;height:100%;position:relative;overflow:hidden;flex:0 0 5.5in}.half.cut{border-left:1px dashed #9ca3af}' +
   'body.rot .lp{transform:rotate(180deg)}' +
   '.set{display:none}body:not(.two) .c2,body.two .c1,body:not(.two) .c2i{display:none}' +
+  'body.ltr .pg{width:8.5in;height:10.99in}' +
   '@media screen{.lp{margin:12px auto;box-shadow:0 2px 12px rgba(0,0,0,.25)}}' +
   '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:8px 14px;font-family:Arial,sans-serif;font-size:13px}' +
   '.bar .row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:3px 0}.bar .small{font-size:12px;opacity:.95}' +
@@ -317,12 +318,13 @@ function sf9PopupInit() {
   var load = function(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   var save = function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var two = function() { return $('lay2').checked; };
+  var ltr = function() { return $('lay3').checked; };
   window.sf9Show = function(mode) {
     var lay = two() ? 'two' : 'one', id = lay + '-' + mode;
     if (mode === 'back') id = lay + '-back' + (two() && !$('sw').checked ? 'ns' : '') + ($('rv').checked ? 'rev' : '');
     [].forEach.call(document.querySelectorAll('.set'), function(x) { x.style.display = x.id === id ? 'block' : 'none'; });
     document.body.classList.toggle('rot', two() && mode === 'back' && $('rt').checked);
-    $('pagecss').textContent = '@page{size:' + (two() ? '11in 8.5in' : '5.5in 8.5in') + ';margin:0}';
+    $('pagecss').textContent = '@page{size:' + (two() ? '11in 8.5in' : (ltr() ? '8.5in 11in' : '5.5in 8.5in')) + ';margin:0}';
   };
   window.sf9P = function(mode) { sf9Show(mode); setTimeout(function() { window.print(); }, 80); };
   window.onafterprint = function() { sf9Show('all'); };
@@ -332,14 +334,15 @@ function sf9PopupInit() {
     save('sf9Off', x + ',' + y);
   };
   window.sf9Lay = function() {
-    save('sf9Layout', two() ? 'two' : 'one');
+    save('sf9Layout', two() ? 'two' : (ltr() ? 'ltr' : 'one'));
     document.body.classList.toggle('two', two());
+    document.body.classList.toggle('ltr', ltr());
     sf9Off(); sf9Show('all');
   };
   window.sf9Opt = function() { save('sf9Back', ($('sw').checked ? 1 : 0) + ',' + ($('rt').checked ? 1 : 0) + ',' + ($('rv').checked ? 1 : 0)); };
   var o = load('sf9Off', '0,0').split(','); $('ox').value = o[0] || 0; $('oy').value = o[1] || 0;
   var bo = load('sf9Back', '1,0,0').split(','); $('sw').checked = bo[0] === '1'; $('rt').checked = bo[1] === '1'; $('rv').checked = bo[2] === '1';
-  if (load('sf9Layout', 'two') === 'two') $('lay2').checked = true; else $('lay1').checked = true;
+  var lay = load('sf9Layout', 'two'); $(lay === 'one' ? 'lay1' : (lay === 'ltr' ? 'lay3' : 'lay2')).checked = true;
   sf9Lay();
 }
 
@@ -378,13 +381,14 @@ function printSF9Batch(lrns, cls) {
     set('two-backrev', rev(two.back).join('')) + set('two-backns', two.backns.join('')) + set('two-backnsrev', rev(two.backns).join(''));
   var cnt = function(c1, c2) { return '<span class="c1">' + c1 + '</span><span class="c2">' + c2 + '</span>'; };
   var title = n === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + n + ')';
-  var inp = 'type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:50px;padding:4px;border-radius:6px;border:none"';
+  var inp = 'type="number" step="1" min="-120" max="120" value="0" oninput="sf9Off()" style="width:56px;padding:4px;border-radius:6px;border:none"';
   w.document.open();
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style>' +
     '<style id="pagecss"></style><style id="offcss"></style></head><body>' +
     '<div class="bar"><div class="row"><span>' + sf9Esc(cls) + ' &middot; ' + n + ' learner</span>' +
     '<span class="grp">Papel: <label><input type="radio" name="lay" id="lay2" onchange="sf9Lay()"> 2 sa isang Letter (landscape, gugupitin)</label>' +
-    '<label><input type="radio" name="lay" id="lay1" onchange="sf9Lay()"> Kalahati ng Letter (5.5 x 8.5)</label></span></div>' +
+    '<label><input type="radio" name="lay" id="lay1" onchange="sf9Lay()"> Kalahati ng Letter (5.5 x 8.5)</label>' +
+    '<label title="Para sa ginupit na kalahating papel habang Letter ang naka-set sa printer. Ilalagay sa itaas-kaliwang kanto; iusog para tumapat."><input type="radio" name="lay" id="lay3" onchange="sf9Lay()"> Ginupit na kalahati, printer naka-Letter</label></span></div>' +
     '<div class="row"><button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat ' +
     cnt('(' + (n * 2) + ' pahina)', '(' + (nSheets * 2) + ' pahina)') + '</button>' +
     '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang ' + cnt('(' + n + ')', '(' + nSheets + ' papel)') + '</button>' +
@@ -393,7 +397,7 @@ function printSF9Batch(lrns, cls) {
     '<div class="row small">Sa likod: <label class="c2i"><input type="checkbox" id="sw" onchange="sf9Opt()"> Pagpalitin ang kaliwa at kanan</label>' +
     '<label class="c2i"><input type="checkbox" id="rt" onchange="sf9Opt()"> Baligtarin (180&deg;)</label>' +
     '<label><input type="checkbox" id="rv" onchange="sf9Opt()"> Baligtarin ang order ng papel</label>' +
-    '<span class="hint">Subukan muna sa 2 learner. Kapag hindi tumapat ang likod, baguhin ang mga check dito. Tatandaan ang setting.</span></div></div>' +
+    '<span class="hint">Subukan muna sa 2 learner. Iusog: positibo = pataas/pakaliwa, negatibo = pababa/pakanan. Tatandaan ang setting.</span></div></div>' +
     sets + '<script>(' + sf9PopupInit.toString() + ')();<\/script></body></html>');
   w.document.close();
 }
