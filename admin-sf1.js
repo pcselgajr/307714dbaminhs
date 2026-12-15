@@ -160,7 +160,7 @@ function sf1RenderPreview() {
       (nMove ? '<br>↪️ ' + nMove + ' ang ililipat ng section mula sa dati' : '') +
       (b.bad.length ? '<br><span style="color:#b91c1c">⛔ ' + b.bad.length + ' row ang hindi isasama: ' + b.bad.slice(0, 5).map(function(x) { return sf1Esc(x.name) + ' (' + x.why + (x.lrn ? ': ' + x.lrn : '') + ')'; }).join('; ') + (b.bad.length > 5 ? '…' : '') + '</span>' : '') +
       (dups.length ? '<br><span style="color:#b91c1c">⛔ Dobleng LRN sa file: ' + dups.join(', ') + '</span>' : '') +
-      (missing.length ? '<br><span style="color:#b45309">⚠️ ' + missing.length + ' student sa section na ito ang <b>wala sa SF1</b> (baka mali ang LRN sa sign-up): ' + missing.slice(0, 6).map(function(s) { return sf1Esc(s.name) + ' ' + s.lrn; }).join('; ') + (missing.length > 6 ? '…' : '') + '. Hindi sila buburahin.</span>' : '') +
+      (missing.length ? '<br><span style="color:#b45309">⚠️ ' + missing.length + ' student sa section na ito ang <b>wala sa SF1</b> (baka mali ang LRN sa sign-up): ' + missing.slice(0, 8).map(function(s) { return sf1Esc(s.name) + ' ' + s.lrn + sf1Hint(s, b); }).join('; ') + (missing.length > 8 ? '…' : '') + '. Hindi sila buburahin.</span>' : '') +
       '</div>' +
       '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12.5px;color:var(--g5)">Tingnan ang listahan</summary><div style="max-height:220px;overflow:auto;font-size:12px;margin-top:6px"><table style="width:100%"><tr><th>LRN</th><th>Pangalan</th><th>Sex</th><th>Birthdate</th></tr>' +
       b.rows.map(function(r) { return '<tr><td style="font-family:monospace">' + r.lrn + '</td><td>' + sf1Esc(r.last + ', ' + r.first + (r.ext ? ' ' + r.ext : '') + (r.mid ? ' ' + r.mid : '')) + '</td><td>' + (r.gender ? r.gender.charAt(0) : '') + '</td><td>' + (r.birthdate || '') + '</td></tr>'; }).join('') +
@@ -170,6 +170,20 @@ function sf1RenderPreview() {
   html += '<div style="display:flex;gap:10px"><button class="btn btn-p" id="sf1SaveBtn" ' + (ready ? '' : 'disabled style="opacity:.5"') + ' onclick="sf1Save()">💾 I-save sa Students</button><button class="btn btn-s" onclick="clM()">Cancel</button></div>' +
     (ready ? '' : '<p style="font-size:12px;color:#b91c1c;margin-top:6px">Pumili muna ng section para sa bawat sheet.</p>');
   box.innerHTML = html;
+}
+
+// Para sa student na wala sa SF1: hanapin ang kahawig sa file (LRN o pangalan)
+function sf1Hint(st, b) {
+  var all = b.rows.map(function(r) { return {name: r.name, lrn: r.lrn}; }).concat(b.bad.map(function(r) { return {name: r.name, lrn: r.lrn || '', bad: r.why}; }));
+  var best = null, bs = 0;
+  all.forEach(function(r) {
+    var ld = r.lrn ? sf1Lev(String(st.lrn), r.lrn) : 99, ns = sf1NameScore(st.name, r), sc = (ld <= 2 ? 2 - ld * 0.5 : 0) + ns;
+    if ((ld <= 2 || ns >= 0.67) && sc > bs) { bs = sc; best = {r: r, ld: ld, ns: ns}; }
+  });
+  if (!best) return ' <i>(wala ring kahawig sa SF1: itanong sa adviser)</i>';
+  var r = best.r;
+  if (r.bad) return ' <i>(sa SF1: ' + sf1Esc(r.name) + (r.lrn ? ' ' + r.lrn : '') + ' — ' + r.bad + ' sa SF1, kaya malamang <b>tama ang nasa portal</b>; itama ang LIS)</i>';
+  return ' <i>(sa SF1: ' + sf1Esc(r.name) + ' ' + r.lrn + (best.ld <= 2 ? ' — ' + best.ld + ' digit ang iba' : ' — parehong pangalan, ibang LRN') + '; suriin kung alin ang tama)</i>';
 }
 
 function sf1Save() {
