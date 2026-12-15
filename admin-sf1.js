@@ -83,10 +83,12 @@ function sf1ParseSheet(name, ws) {
     row = A[r];
     var lrn = '';
     for (c = Math.max(0, cL - 1); c < cN; c++) { var d = sf1Digits(row[c]); if (d.length >= 10 && d.length <= 13) { lrn = d; break; } }
-    var nm = sf1ParseName(row[cN]);
+    var rawName = String(row[cN] || '');
+    if (/combined/i.test(rawName)) break; // dulo ng listahan sa LIS SF1
+    var nm = sf1ParseName(rawName);
     if (!lrn && !nm) continue;
-    if (!nm || /total|male|female|===/i.test(String(row[cN]))) continue;
-    if (!lrn) { bad.push({row: r + 1, name: nm.name, why: 'walang LRN'}); continue; }
+    if (!nm || /total|male|female|===/i.test(rawName)) continue;
+    if (!lrn) { if (rawName.indexOf(',') > -1) bad.push({row: r + 1, name: nm.name, why: 'walang LRN'}); continue; }
     if (lrn.length !== 12) { bad.push({row: r + 1, name: nm.name, lrn: lrn, why: 'hindi 12 digit ang LRN'}); continue; }
     var sx = cS > -1 ? String(row[cS]).trim().toUpperCase() : '';
     nm.lrn = lrn;
