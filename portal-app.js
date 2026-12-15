@@ -434,7 +434,7 @@ lookupLogin(newAcc.id).then(function(m){
 
 
 function sdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['sdGrades','sdSched','sdTasks','sdAtt','sdAnn'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
-function tdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['tdClasses','tdGrade','tdAttendance','tdQuiz','tdSchedule','tdTasks','tdAnnounce','tdPwReset'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
+function tdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['tdClasses','tdEncode','tdGrade','tdAttendance','tdQuiz','tdSchedule','tdTasks','tdAnnounce','tdPwReset'].forEach(function(x){var e=document.getElementById(x);if(e)e.style.display=x===id?'block':'none'})}
 function pdTab(el,id){el.parentElement.querySelectorAll('button').forEach(function(b){b.className=''});el.className='act';['pdGrades','pdAtt','pdMsg'].forEach(function(x){document.getElementById(x).style.display=x===id?'block':'none'})}
 
 var tt;
@@ -951,26 +951,27 @@ function saveUploadedGrades() {
       (window._pendingEmptyLearners ? '\n\nMay ' + window._pendingEmptyLearners + ' learner na walang kahit isang grade — hindi sila isasama.' : '') +
       '\n\nI-save pa rin?')) return;
   var key = getGradeKey(cls);
-  
-  var existing = loadData(key, {});
-  
-  var saved = 0;
-  records.forEach(function(r) {
-    if (!r.grades || Object.keys(r.grades).length === 0) return; // huwag burahin ang dating grade ng learner na blangko sa CSV
-    existing[r.lrn] = {name: r.name, grades: r.grades};
-    saved++;
+  var saved = records.filter(function(r) { return r.grades && Object.keys(r.grades).length; }).length;
+  // Pagsamahin bawat subject (transaction): hindi mabubura ang grade na in-encode ng subject teacher
+  // para sa subject na blangko o wala sa CSV.
+  atomicUpdate(key, {}, function(existing) {
+    existing = existing || {};
+    records.forEach(function(r) {
+      if (!r.grades || Object.keys(r.grades).length === 0) return; // huwag burahin ang dating grade ng learner na blangko sa CSV
+      var cur = existing[r.lrn] || {grades: {}};
+      existing[r.lrn] = {name: r.name || cur.name, grades: Object.assign({}, cur.grades || {}, r.grades)};
+    });
+    return existing;
+  }).then(function() {
+    window._pendingRecords = null;
+    window._pendingClass = null;
+    document.getElementById('gradePreview').innerHTML = '';
+    toast(saved + ' students grades saved! Students can now view their grades.', 'su');
+    showUploadStatus(saved + ' students grades saved for ' + cls + '!', 'success');
+    updateGradeView();
+  }).catch(function(err) {
+    toast('Hindi na-save: ' + (err && err.code === 'permission-denied' ? 'naka-lock na ang grades o wala kang pahintulot.' : (err && (err.code || err.message))), 'er');
   });
-  
-  saveData(key, existing);
-  
-  window._pendingRecords = null;
-  window._pendingClass = null;
-  document.getElementById('gradePreview').innerHTML = '';
-  
-  toast(saved + ' students grades saved! Students can now view their grades.', 'su');
-  showUploadStatus(saved + ' students grades saved for ' + cls + '!', 'success');
-  
-  updateGradeView();
 }
 
 function cancelUpload() {
