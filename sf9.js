@@ -8,6 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
+var SF9_VERSION = '20261215s';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -412,7 +413,7 @@ function printSF9Batch(lrns, cls) {
   w.document.open();
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style>' +
     '<style id="pagecss"></style><style id="offcss"></style></head><body>' +
-    '<div class="bar"><div class="row"><span>' + sf9Esc(cls) + ' &middot; ' + n + ' learner</span>' +
+    '<div class="bar"><div class="row"><span>' + sf9Esc(cls) + ' &middot; ' + n + ' learner &middot; <b style="background:#E85D1A;padding:1px 6px;border-radius:4px">SF9 bersyon ' + SF9_VERSION + '</b></span>' +
     '<span class="grp">Papel: <label><input type="radio" name="lay" id="lay2" onchange="sf9Lay()"> 2 sa isang Letter (landscape, gugupitin)</label>' +
     '<label><input type="radio" name="lay" id="lay1" onchange="sf9Lay()"> Kalahati ng Letter (5.5 x 8.5)</label>' +
     '<label title="Para sa ginupit na kalahating papel habang Letter ang naka-set sa printer. Ilalagay sa itaas-kaliwang kanto; iusog para tumapat."><input type="radio" name="lay" id="lay3" onchange="sf9Lay()"> Ginupit na kalahati, printer naka-Letter</label></span></div>' +
