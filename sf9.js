@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261216c';
+var SF9_VERSION = '20261216d';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -143,51 +143,56 @@ function sf9Learner(ctx, lrn) {
       add({name: s, t: t, offered: offered, units: 3 * nOff, final: fin, remarks: fin === null ? '' : (fin >= 75 ? 'Passed' : 'Failed'), counts: true, group: 'elective'});
     });
   } else if (!ctx.isSHS) {
-    // JHS (Grade 7-10): nakapirming pagkakasunod gaya ng SF9 ng JHS; MAPEH = average ng Music and Arts at PE and Health
-    var used = [];
-    var pick = function(re, not) {
-      var x = ctx.all.find(function(s) { return used.indexOf(s) === -1 && re.test(s) && !(not && not.test(s)); });
-      if (x) used.push(x);
-      return x || '';
-    };
-    var mapehKey = pick(/^\s*mapeh\s*$/i);
-    var areas = [
-      ['Filipino', pick(/filipino/i)],
-      ['English', pick(/english/i)],
-      ['Mathematics', pick(/math/i)],
-      ['Science', pick(/science/i)],
-      ['Araling Panlipunan (AP)', pick(/araling|panlipunan|^\s*ap\s*$/i)],
-      ['GMRC / Values Education', pick(/gmrc|values|edukasyon sa pagpapakatao|^\s*esp\s*$/i)],
-      ['EPP/TLE', pick(/\btle\b|\bepp\b|technology and livelihood|livelihood/i)]
+    // JHS (Grade 7-10): nakapirming pagkakasunod gaya ng SF9 ng JHS; MAPEH = average ng Music and Arts at PE and Health.
+    // Hinahanap ang grade ayon sa uri ng subject (hindi eksaktong pangalan), kaya pareho ang "AP" at
+    // "Araling Panlipunan (AP)", ang "EsP" at "GMRC / Values Education", ang "TLE" at "EPP/TLE", atbp.
+    var AREAS = [
+      ['Filipino', /filipino/i],
+      ['English', /english/i],
+      ['Mathematics', /math/i],
+      ['Science', /science/i],
+      ['Araling Panlipunan (AP)', /araling|panlipunan|^\s*ap\s*$/i],
+      ['GMRC / Values Education', /gmrc|values|edukasyon sa pagpapakatao|^\s*esp\s*$/i],
+      ['EPP/TLE', /\btle\b|\bepp\b|technology and livelihood|livelihood/i]
     ];
-    var spaKey = pick(/special program|\bspa\b/i);
-    var musKey = pick(/music/i), peKey = pick(/physical|\bp\.?e\.?\b|health/i);
-    var tv = function(key) { return SF9_TERMS.map(function(t) { return g(t, key); }); };
-    var mus = tv(musKey), pe = tv(peKey);
-    var mapeh = mapehKey ? tv(mapehKey) : SF9_TERMS.map(function(t, i) { return sf9Avg([mus[i], pe[i]]); });
-    var main = areas.map(function(a) { return {name: a[0], t: tv(a[1]), key: true}; });
+    var RE_MAPEH = /^\s*mapeh\s*$/i, RE_MUS = /music/i, RE_PE = /physical|^\s*p\.?\s*e\.?\b|health/i, RE_SPA = /special program|\bspa\b/i;
+    var ALL_RE = AREAS.map(function(x) { return x[1]; }).concat([RE_MAPEH, RE_MUS, RE_PE, RE_SPA, /homeroom/i]);
+    var recG = function(t) { var r = ctx.termData[t][lrn]; return (r && r.grades) || {}; };
+    var tvRe = function(re) {
+      return SF9_TERMS.map(function(t) {
+        var gr = recG(t), k = Object.keys(gr).find(function(x) { return re.test(x) && sf9Num(gr[x]) !== null; });
+        return k ? sf9Num(gr[k]) : null;
+      });
+    };
+    var mus = tvRe(RE_MUS), pe = tvRe(RE_PE), direct = tvRe(RE_MAPEH);
+    var mapeh = SF9_TERMS.map(function(t, i) { return direct[i] !== null ? direct[i] : sf9Avg([mus[i], pe[i]]); });
+    var main = AREAS.map(function(a) { return {name: a[0], t: tvRe(a[1]), key: true}; });
     main.push({name: 'MAPEH', t: mapeh, key: true});
-    // Mga subject na hindi tumugma sa listahan (hal. bagong subject): idagdag sa dulo
-    ctx.all.forEach(function(s) { if (used.indexOf(s) === -1 && !sf9Has(s, ['Homeroom'])) main.push({name: s, t: tv(s), key: true}); });
-    yearComplete = main.every(function(r) { return r.t[2] !== null; });   // (wala pa rito ang SPA)
+    // Ibang subject (wala sa listahan) na may grade ang learner: idagdag sa dulo
+    var extra = [];
+    SF9_TERMS.forEach(function(t) { Object.keys(recG(t)).forEach(function(k) {
+      if (extra.indexOf(k) === -1 && !ALL_RE.some(function(re) { return re.test(k); })) extra.push(k);
+    }); });
+    extra.forEach(function(k) { main.push({name: k, t: SF9_TERMS.map(function(t) { return sf9Num(recG(t)[k]); }), key: true}); });
+    yearComplete = main.every(function(r) { return r.t[2] !== null; });
     var fin = function(r) { var complete = r.t.every(function(v) { return v !== null; }); return complete ? sf9Avg(r.t) : null; };
+    var rem = function(f) { return f === null ? '' : (f >= 75 ? 'Passed' : 'Failed'); };
     main.forEach(function(r) {
-      r.final = fin(r); r.remarks = r.final === null ? '' : (r.final >= 75 ? 'Passed' : 'Failed');
+      r.final = fin(r); r.remarks = rem(r.final);
       r.counts = true; r.group = 'jhs';
+      add(r);
       if (r.name === 'MAPEH') {
-        add(r);
         [['Music and Arts', mus], ['Physical Education and Health', pe]].forEach(function(c) {
           var sub = {name: c[0], t: c[1], sub: true, group: 'jhs', counts: false};
-          sub.final = fin(sub); sub.remarks = sub.final === null ? '' : (sub.final >= 75 ? 'Passed' : 'Failed');
+          sub.final = fin(sub); sub.remarks = rem(sub.final);
           add(sub);
         });
-      } else add(r);
+      }
     });
-    // Huling row ng SF9 ng JHS: Special Program in the Arts (kasama sa General Average kapag may grade)
-    var spa = {name: 'Special Program in the Arts', t: tv(spaKey), group: 'jhs', spa: true};
-    spa.final = fin(spa); spa.remarks = spa.final === null ? '' : (spa.final >= 75 ? 'Passed' : 'Failed');
-    // Hindi lahat ng learner ay kasali sa SPA: isama lang kapag may grade siya rito
-    spa.key = !!spaKey && spa.t.some(function(v) { return v !== null; }); spa.counts = spa.key;
+    // Huling row: Special Program in the Arts (kasama lang kapag may grade ang learner)
+    var spa = {name: 'Special Program in the Arts', t: tvRe(RE_SPA), group: 'jhs', spa: true};
+    spa.final = fin(spa); spa.remarks = rem(spa.final);
+    spa.key = spa.t.some(function(v) { return v !== null; }); spa.counts = spa.key;
     add(spa);
   } else {
     ctx.all.forEach(function(s) {
