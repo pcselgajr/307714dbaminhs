@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261216d';
+var SF9_VERSION = '20261216e';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -101,7 +101,9 @@ function sf9Learner(ctx, lrn) {
   var student = (loadData('students', DEFAULT_STUDENTS) || []).find(function(s) { return s.lrn === lrn; }) || {lrn: lrn};
   var recName = '';
   SF9_TERMS.forEach(function(t) { var r = ctx.termData[t][lrn]; if (!recName && r && r.name) recName = r.name; });
-  var name = String(recName || student.name || lrn).toUpperCase();
+  // Kung galing sa SF1: opisyal na pangalan na may middle name (APELYIDO, PANGALAN EXT. GITNA)
+  var sf1Name = (student.sf1 && student.last) ? student.last + ', ' + [student.first, student.ext, student.mid].filter(Boolean).join(' ') : '';
+  var name = String(sf1Name || recName || student.name || lrn).toUpperCase();
   var rows = [], below = {Term_1: 0, Term_2: 0, Term_3: 0}, termVals = {Term_1: [], Term_2: [], Term_3: []};
   var add = function(row) {
     rows.push(row);
