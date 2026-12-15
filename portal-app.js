@@ -2670,6 +2670,22 @@ function printConsolidatedPerLearner() {
 function exportSF9CSV() {
   var cls = document.getElementById('gradeClass').value;
   if (!cls) { toast('Please select a section first.', 'er'); return; }
+  // Kunin muna ang birthdate (sf9info) bago gawin ang CSV
+  if (typeof sf9LoadInfo === 'function' && !exportSF9CSV._info) {
+    sf9LoadInfo(cls).then(function(inf) { exportSF9CSV._info = inf || {}; try { exportSF9CSV(); } finally { exportSF9CSV._info = null; } });
+    return;
+  }
+  var _inf = (exportSF9CSV._info && exportSF9CSV._info.learners) || {};
+  // LRN bilang text (para hindi maging 1.07591E+11 sa Excel)
+  function lrnCell(l) { return l ? '"=""' + String(l).replace(/\D/g, '') + '"""' : ''; }
+  // Opisyal na pangalan mula sa SF1 kung mayroon (APELYIDO, PANGALAN EXT GITNA)
+  function nameCell(st) {
+    var ml = (typeof sf1MlFind === 'function') ? sf1MlFind(cls, st.lrn) : null, r = (ml && ml.last) ? ml : (st.sf1 && st.last ? st : null);
+    var n = r ? (r.last + ', ' + [r.first, r.ext, r.mid].filter(Boolean).join(' ')).toUpperCase() : toLastFirst(st.name);
+    return '"' + String(n).replace(/"/g, '""') + '"';
+  }
+  function bdOf(st) { var d = (_inf[st.lrn] && _inf[st.lrn].birthdate) || st.birthdate || ''; var m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[2] + '/' + m[3] + '/' + m[1] : d; }
+  function ageOf(st) { var d = (_inf[st.lrn] && _inf[st.lrn].birthdate) || ''; try { return d && typeof sf9Age === 'function' ? (sf9Age(d) || '') : (st.age || ''); } catch (e) { return st.age || ''; } }
 
   var settings = loadData('settings', DEFAULT_SETTINGS);
   var secs = (settings.sections && settings.sections.length > 0) ? settings.sections : DEFAULT_SECTIONS;
@@ -2739,10 +2755,10 @@ function exportSF9CSV() {
     var ecmkAvg = (ec !== '' && mk !== '') ? Math.round((Number(ec)+Number(mk))/2) : (ec || mk || '');
     var row = [
       i + 1,
-      '"' + toLastFirst(s.name) + '"',
-      '', '', s.lrn, '',
-      s.birthdate || '',
-      s.age || '',
+      nameCell(s),
+      '', '', lrnCell(s.lrn), '',
+      bdOf(s),
+      ageOf(s),
       s.gender === 'Male' ? 'M' : 'F',
       ecmkAvg,
       ec, mk,
@@ -2765,10 +2781,10 @@ function exportSF9CSV() {
     var ecmkAvg = (ec !== '' && mk !== '') ? Math.round((Number(ec)+Number(mk))/2) : (ec || mk || '');
     var row = [
       males.length + i + 1,
-      '"' + toLastFirst(s.name) + '"',
-      '', '', s.lrn, '',
-      s.birthdate || '',
-      s.age || '',
+      nameCell(s),
+      '', '', lrnCell(s.lrn), '',
+      bdOf(s),
+      ageOf(s),
       'F',
       ecmkAvg,
       ec, mk,
