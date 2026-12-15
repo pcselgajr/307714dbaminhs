@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261215z';
+var SF9_VERSION = '20261216b';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -29,6 +29,16 @@ function sf9Avg(list) {
 }
 function sf9Has(s, words) { var l = String(s).toLowerCase(); return words.some(function(w) { return l.indexOf(w.toLowerCase()) > -1; }); }
 
+// Pangalan lang ng section para sa SF9: inaalis ang "GRADE 12", ang strand (ABM, HUMSS, STEM...) at mga gitling.
+// Hal. "GRADE 12-ABM APOLLO" -> "APOLLO", "STEM 12 STEM - ZEUS" -> "ZEUS", "GRADE 8 DATE PALM" -> "DATE PALM"
+var SF9_STRANDS = ['GRADE', 'ACADEMIC', 'ABM', 'HUMSS', 'STEM', 'GAS', 'TVL', 'ICT', 'TECHPRO', 'TECH-PRO', 'ASSH'];
+function sf9SectionName(cls) {
+  var parts = String(cls || '').split(/[\s\-\u2013_]+/).filter(function(w) {
+    return w && !/^\d+$/.test(w) && SF9_STRANDS.indexOf(w.toUpperCase()) === -1;
+  });
+  return parts.length ? parts.join(' ') : String(cls || '').replace(/^\s*GRADE\s*\d+\s*[-\u2013]?\s*/i, '').trim();
+}
+
 // Lahat ng kailangan para sa SF9 ng isang section
 function sf9Context(cls) {
   var settings = loadData('settings', DEFAULT_SETTINGS) || {};
@@ -41,7 +51,7 @@ function sf9Context(cls) {
   });
   var termData = {};
   SF9_TERMS.forEach(function(t) { termData[t] = loadData(getGradeKey(cls, t), {}) || {}; });
-  var gm = cls.match(/GRADE\s+(\d+)/i), gradeLevel = gm ? gm[1] : '';
+  var gm = cls.match(/GRADE\s*-?\s*(\d+)/i) || cls.match(/\b(7|8|9|10|11|12)\b/), gradeLevel = gm ? gm[1] : '';
   var isSHS = parseInt(gradeLevel, 10) >= 11;
   var find = function(words, not) {
     return all.find(function(s) { return sf9Has(s, words) && !(not && sf9Has(s, not)); }) || '';
@@ -66,7 +76,7 @@ function sf9Context(cls) {
   var u = (typeof curUser !== 'undefined' && curUser) || {};
   return {
     cls: cls, settings: settings, byTerm: byTerm, all: all, termData: termData, gradeLevel: gradeLevel,
-    section: cls.replace(/^\s*GRADE\s+\d+\s*[-–]?\s*/i, '').trim(), isSHS: isSHS, newSHS: newSHS, core: core,
+    section: sf9SectionName(cls), isSHS: isSHS, newSHS: newSHS, core: core,
     electives: electives, track: track, att: att,
     schoolName: String((settings.schoolName && settings.schoolName.length > 20) ? settings.schoolName : 'Dr. Bonifacio A. Masilungan Integrated National High School').toUpperCase(),
     schoolYear: String(settings.schoolYear || '').replace(/^S\.?Y\.?\s*/i, ''),
