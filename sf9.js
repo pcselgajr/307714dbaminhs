@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261216b';
+var SF9_VERSION = '20261216c';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -160,6 +160,7 @@ function sf9Learner(ctx, lrn) {
       ['GMRC / Values Education', pick(/gmrc|values|edukasyon sa pagpapakatao|^\s*esp\s*$/i)],
       ['EPP/TLE', pick(/\btle\b|\bepp\b|technology and livelihood|livelihood/i)]
     ];
+    var spaKey = pick(/special program|\bspa\b/i);
     var musKey = pick(/music/i), peKey = pick(/physical|\bp\.?e\.?\b|health/i);
     var tv = function(key) { return SF9_TERMS.map(function(t) { return g(t, key); }); };
     var mus = tv(musKey), pe = tv(peKey);
@@ -168,7 +169,7 @@ function sf9Learner(ctx, lrn) {
     main.push({name: 'MAPEH', t: mapeh, key: true});
     // Mga subject na hindi tumugma sa listahan (hal. bagong subject): idagdag sa dulo
     ctx.all.forEach(function(s) { if (used.indexOf(s) === -1 && !sf9Has(s, ['Homeroom'])) main.push({name: s, t: tv(s), key: true}); });
-    yearComplete = main.every(function(r) { return r.t[2] !== null; });
+    yearComplete = main.every(function(r) { return r.t[2] !== null; });   // (wala pa rito ang SPA)
     var fin = function(r) { var complete = r.t.every(function(v) { return v !== null; }); return complete ? sf9Avg(r.t) : null; };
     main.forEach(function(r) {
       r.final = fin(r); r.remarks = r.final === null ? '' : (r.final >= 75 ? 'Passed' : 'Failed');
@@ -177,11 +178,17 @@ function sf9Learner(ctx, lrn) {
         add(r);
         [['Music and Arts', mus], ['Physical Education and Health', pe]].forEach(function(c) {
           var sub = {name: c[0], t: c[1], sub: true, group: 'jhs', counts: false};
-          sub.final = fin(sub); sub.remarks = '';
+          sub.final = fin(sub); sub.remarks = sub.final === null ? '' : (sub.final >= 75 ? 'Passed' : 'Failed');
           add(sub);
         });
       } else add(r);
     });
+    // Huling row ng SF9 ng JHS: Special Program in the Arts (kasama sa General Average kapag may grade)
+    var spa = {name: 'Special Program in the Arts', t: tv(spaKey), group: 'jhs', spa: true};
+    spa.final = fin(spa); spa.remarks = spa.final === null ? '' : (spa.final >= 75 ? 'Passed' : 'Failed');
+    // Hindi lahat ng learner ay kasali sa SPA: isama lang kapag may grade siya rito
+    spa.key = !!spaKey && spa.t.some(function(v) { return v !== null; }); spa.counts = spa.key;
+    add(spa);
   } else {
     ctx.all.forEach(function(s) {
       if (sf9Has(s, ['Homeroom'])) return;
@@ -215,7 +222,7 @@ function sf9Learner(ctx, lrn) {
   SF9_TERMS.forEach(function(t, i) {
     var uploaded = Object.keys(ctx.termData[t]).length > 0;
     if (!uploaded) return;
-    var miss = rows.some(function(r) { return !r.sub && (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
+    var miss = rows.some(function(r) { return !r.sub && !(r.spa && !r.key) && (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
     if (miss) missing.push('T' + (i + 1));
   });
   var inf = ((ctx.info || {}).learners || {})[lrn] || {};
@@ -297,7 +304,6 @@ function sf9Page1(ctx, L) {
     for (var k = el.length; k < 3; k++) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
   } else {
     L.rows.forEach(function(r) { body += row(r); });
-    if (!ctx.isSHS) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
   }
   var genRemarks = L.gen === null ? '' : (L.gen >= 75 ? 'Passed' : 'Failed');
   body += '<tr><td colspan="4" class="c b i" style="font-family:Arial,sans-serif;font-size:11pt">General Average</td>' +
