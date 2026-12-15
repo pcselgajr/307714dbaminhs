@@ -185,6 +185,8 @@ function syncLocks() {
 // ---------- DTR roster: pangalan at Employee ID lang (public), para hindi mailantad ang buong Teachers list ----------
 function syncDtrRoster() {
   if (!secIsAdmin()) return;
+  // Huwag burahin ang roster kapag hindi pa nalo-load ang listahan ng mga guro
+  if (!(loadData('teachers', []) || []).length) return;
   var roster = {};
   (loadData('teachers', []) || []).forEach(function(t) { if (t && t.eid) roster[String(t.eid).trim()] = {name: t.name || '', type: 'teacher'}; });
   (loadData('dtr_staff', []) || []).forEach(function(s) { if (s && s.eid) roster[String(s.eid).trim()] = {name: s.name || '', type: 'staff'}; });

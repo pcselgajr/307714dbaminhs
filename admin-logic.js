@@ -13,13 +13,14 @@ function initData() {
 function initFromFirebase(callback) {
   loadAllFromFirebase(function() {
     initData();
-    // Save defaults to Firebase if they don't exist yet
-    if (!_cache['news']) saveData('news', N);
-    if (!_cache['events']) saveData('events', E);
-    if (!_cache['students']) saveData('students', S);
-    if (!_cache['teachers']) saveData('teachers', T);
-    if (!_cache['pending']) saveData('pending', P);
-    if (!_cache['settings']) saveData('settings', SETTINGS);
+    // Default na datos: isinusulat LAMANG kapag kumpirmado ng SERVER na wala talaga ang document.
+    // (Huwag umasa sa _cache: puwedeng kulang ito habang naglo-load, at mabubura ang totoong datos.)
+    [['news', N], ['events', E], ['students', S], ['teachers', T], ['pending', P], ['settings', SETTINGS]].forEach(function(x) {
+      if (_cache[x[0]]) return;
+      db.collection('portal_data').doc(x[0]).get({source: 'server'}).then(function(d) {
+        if (!d.exists) saveData(x[0], x[1]);
+      }).catch(function(e) { console.warn('default check ' + x[0] + ':', e && e.code); });
+    });
     console.log('Admin data initialized!');
     if (callback) callback();
     // Listen for real-time changes (e.g. new signups from portal)

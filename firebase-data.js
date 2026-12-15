@@ -190,9 +190,11 @@ function _watchKeys(keys) {
   return Promise.all(keys.filter(function(k) { return !_scoped[k]; }).map(function(k) {
     return new Promise(function(res) {
       var first = true;
-      _scoped[k] = db.collection('portal_data').doc(k).onSnapshot(function(doc) {
+      _scoped[k] = db.collection('portal_data').doc(k).onSnapshot({includeMetadataChanges: true}, function(doc) {
         if (doc.exists) { try { _cache[k] = JSON.parse(doc.data().data); } catch (e) {} }
+        if (doc.metadata.fromCache) return;   // hintayin ang kopya mula sa server
         if (first) { first = false; res(); return; }
+        if (doc.metadata.hasPendingWrites) return;
         _watchMoreScoped();
         _fireListeners();
       }, function(err) {
@@ -225,13 +227,17 @@ function _ensureAll() {
   if (_allReady) return _allReady;
   _allReady = new Promise(function(res) {
     var first = true;
-    _allUnsub = db.collection('portal_data').onSnapshot(function(snapshot) {
+    // MAHALAGA: ang unang snapshot ay puwedeng galing sa lokal na cache at kulang-kulang
+    // (hal. mga public document lang). Hintayin ang kumpletong kopya mula sa server bago ituring na "loaded".
+    _allUnsub = db.collection('portal_data').onSnapshot({includeMetadataChanges: true}, function(snapshot) {
       snapshot.docChanges().forEach(function(change) {
         if (change.type === 'modified' || change.type === 'added') {
           try { _cache[change.doc.id] = JSON.parse(change.doc.data().data); } catch (e) {}
         }
       });
+      if (snapshot.metadata.fromCache) return;
       if (first) { first = false; res(); return; }
+      if (!snapshot.docChanges().length) return;
       _fireListeners();
     }, function(err) {
       console.warn('Listener stopped:', err && err.code);
