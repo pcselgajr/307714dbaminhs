@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261215u';
+var SF9_VERSION = '20261215v';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -72,7 +72,8 @@ function sf9Context(cls) {
     schoolYear: String(settings.schoolYear || '').replace(/^S\.?Y\.?\s*/i, ''),
     schoolHead: String(settings.schoolHead || settings.principal || 'MELITA P. OPINA').toUpperCase(),
     schoolHeadTitle: settings.schoolHeadTitle || 'Assistant School Principal II',
-    adviser: ((u.fname || '') + ' ' + (u.lname || '')).trim().toUpperCase()
+    adviser: ((u.fname || '') + ' ' + (u.lname || '')).trim().toUpperCase(),
+    info: (typeof _sf9Info !== 'undefined' && _sf9Info[cls]) || {}
   };
 }
 
@@ -163,14 +164,22 @@ function sf9Learner(ctx, lrn) {
     var miss = rows.some(function(r) { return (r.key || r.group !== 'core') && (r.offered ? r.offered[i] : true) && r.t[i] === null; });
     if (miss) missing.push('T' + (i + 1));
   });
-  var age = '';
-  if (student.birthdate) {
-    var b = new Date(student.birthdate);
-    if (!isNaN(b)) { var n = new Date(); age = n.getFullYear() - b.getFullYear() - ((n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) ? 1 : 0); }
+  var inf = ((ctx.info || {}).learners || {})[lrn] || {};
+  var age = sf9Age(sf9ParseDate(inf.birthdate || student.birthdate || '') || '');
+  // Attendance kada buwan mula sa "Edad at Attendance"; kung wala, ang kabuuan mula sa Attendance upload
+  var att = ctx.att[lrn] || {};
+  var pres = inf.present || {}, sdays = (ctx.info || {}).schoolDays || {};
+  if (Object.keys(pres).length) {
+    var months = {}, td = 0, tp = 0;
+    SF9_MONTHS.forEach(function(m) {
+      if (sdays[m] !== undefined) { months[m] = {days: sdays[m]}; td += sdays[m]; }
+      if (pres[m] !== undefined) { months[m] = months[m] || {}; months[m].present = pres[m]; tp += pres[m]; }
+    });
+    att = {months: months, totalDays: td, present: tp, absent: Math.max(0, td - tp)};
   }
   var sex = /^m/i.test(student.gender || '') ? 'M' : (/^f/i.test(student.gender || '') ? 'F' : '');
   return {lrn: lrn, name: name, age: age, sex: sex, rows: rows, gen: gen, totalUnits: totalUnits, comments: comments,
-          missing: missing, att: ctx.att[lrn] || {}};
+          missing: missing, att: att};
 }
 
 var SF9_CSS =
@@ -385,6 +394,10 @@ function printSF9Batch(lrns, cls) {
   // Bubuksan ang sf9-print.html (sariling address sa portal), na kukuha ng laman mula sa window._sf9Html
   var w = window.open('sf9-print.html?v=' + SF9_VERSION, '_blank');
   if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
+  sf9LoadInfo(cls).then(function() { sf9BuildPrint(lrns, cls); });
+}
+
+function sf9BuildPrint(lrns, cls) {
   var ctx = sf9Context(cls);
   var learners = lrns.map(function(l) { return sf9Learner(ctx, l); });
   var F = learners.map(function(L) { return sf9Page1(ctx, L); }), B = learners.map(function(L) { return sf9Page2(ctx, L); });
@@ -456,6 +469,7 @@ function selectStudentForSF9(all) {
   document.getElementById('gradeEditModalContent').innerHTML =
     '<div style="font-size:16px;font-weight:700;color:#1B2A4A;margin-bottom:4px">&#128438; Print SF9 &mdash; ' + sf9Esc(cls) + '</div>' +
     '<div style="font-size:12px;color:#666;margin-bottom:10px">Pareho sa format ng SF9 sheet: dalawang pahina bawat learner (harap at likod), sa kalahati ng letter (5.5 x 8.5 in). Lalabas muna ang preview bago i-print.</div>' +
+    '<button onclick="openSF9Info()" style="width:100%;margin-bottom:10px;padding:9px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128197; Edad at Attendance (birthdate at days present kada buwan)</button>' +
     '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(true)">Piliin lahat</button>' +
     '<button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9PickAll(false)">Alisin lahat</button></div>' +
     '<div style="max-height:46vh;overflow:auto;border:1px solid #E0E4EF;border-radius:10px">' + rows + '</div>' +
@@ -475,4 +489,156 @@ function sf9PrintPicked() {
   if (!lrns.length) return;
   closeGradeEditModal();
   printSF9Batch(lrns);
+}
+
+// ============================================
+// EDAD AT ATTENDANCE PARA SA SF9 (sf9info/{section}, guro lang ang makakabasa)
+// { schoolDays: {Jun: 16, ...}, learners: { lrn: {birthdate: 'YYYY-MM-DD', present: {Jun: 16, ...}} } }
+// Default na school days: galing sa ATTENDANCE sheet ng SF9 (SY 2026-2027)
+// ============================================
+var SF9_DEFAULT_DAYS = {Jun: 16, Jul: 23, Aug: 19, Sep: 20, Oct: 20, Nov: 20, Dec: 20, Jan: 20, Feb: 20, Mar: 20, Apr: 5};
+var _sf9Info = {};
+function sf9InfoKey(cls) { return String(cls).replace(/[\s\/]+/g, '_'); }
+function sf9LoadInfo(cls) {
+  if (_sf9Info[cls]) return Promise.resolve(_sf9Info[cls]);
+  return db.collection('sf9info').doc(sf9InfoKey(cls)).get().then(function(d) {
+    _sf9Info[cls] = d.exists ? (d.data() || {}) : {};
+    return _sf9Info[cls];
+  }).catch(function(e) { console.warn('sf9info:', e && e.code); return {}; });
+}
+// Tanggapin ang YYYY-MM-DD, MM/DD/YYYY, M/D/YY, at petsang galing sa Excel
+function sf9ParseDate(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (m) { var y = m[3].length === 2 ? (+m[3] > 30 ? '19' : '20') + m[3] : m[3]; return y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); }
+  if (/^\d{5}$/.test(v)) { var dt = new Date(Math.round((+v - 25569) * 86400000)); return dt.toISOString().slice(0, 10); }
+  var t = new Date(v); return isNaN(t) ? null : t.toISOString().slice(0, 10);
+}
+function sf9ShowDate(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[2] + '/' + m[3] + '/' + m[1] : (iso || ''); }
+function sf9Age(iso) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return '';
+  var n = new Date(), y = +m[1], mo = +m[2], d = +m[3];
+  return n.getFullYear() - y - ((n.getMonth() + 1 < mo || (n.getMonth() + 1 === mo && n.getDate() < d)) ? 1 : 0);
+}
+
+function openSF9Info() {
+  var cls = (document.getElementById('gradeClass') || {}).value;
+  if (!cls) { toast('Pumili muna ng section.', 'er'); return; }
+  var list = sf9Students(cls);
+  if (!list.length) { toast('Walang learner sa section na ito.', 'er'); return; }
+  closeGradeEditModal();
+  delete _sf9Info[cls];
+  sf9LoadInfo(cls).then(function(info) { sf9RenderInfo(cls, list, info); });
+}
+
+function sf9RenderInfo(cls, list, info) {
+  var days = Object.assign({}, SF9_DEFAULT_DAYS, info.schoolDays || {}), L = info.learners || {};
+  var ov = document.getElementById('sf9InfoOv');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'sf9InfoOv'; document.body.appendChild(ov); }
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10001;display:flex;align-items:center;justify-content:center;padding:12px';
+  var inp = function(cls2, attrs, val, w) { return '<input class="' + cls2 + '" ' + attrs + ' value="' + sf9Esc(val == null ? '' : val) + '" style="width:' + w + ';padding:4px 3px;font-size:12px;border:1px solid #CBD5E1;border-radius:5px;text-align:center">'; };
+  var head = '<tr><th style="position:sticky;left:0;background:#F1F5F9;z-index:2;min-width:170px;text-align:left">Learner</th><th>Birthdate<br><span style="font-weight:400;font-size:10px">MM/DD/YYYY</span></th><th>Age</th>' +
+    SF9_MONTHS.map(function(m) { return '<th>' + m + '</th>'; }).join('') + '<th>Present</th><th>Absent</th></tr>';
+  var daysRow = '<tr style="background:#FEF3C7"><td style="position:sticky;left:0;background:#FEF3C7;font-weight:700">No. of School Days</td><td></td><td></td>' +
+    SF9_MONTHS.map(function(m, j) { return '<td>' + inp('sd', 'data-c="' + j + '" inputmode="numeric"', days[m], '38px') + '</td>'; }).join('') + '<td id="sdTot" style="font-weight:700"></td><td></td></tr>';
+  var rows = list.map(function(s, i) {
+    var x = L[s.lrn] || {}, pr = x.present || {}, bd = x.birthdate || s.birthdate || '';
+    return '<tr data-lrn="' + sf9Esc(s.lrn) + '"><td style="position:sticky;left:0;background:#fff;font-size:12px;white-space:nowrap">' + (i + 1) + '. ' + sf9Esc(String(s.name || '').toUpperCase()) + '</td>' +
+      '<td>' + inp('bd', 'data-r="' + i + '" data-c="-1" placeholder="MM/DD/YYYY"', sf9ShowDate(bd), '92px') + '</td><td class="age" style="font-size:12px;text-align:center">' + sf9Age(bd) + '</td>' +
+      SF9_MONTHS.map(function(m, j) { return '<td>' + inp('pr', 'data-r="' + i + '" data-c="' + j + '" inputmode="numeric"', pr[m], '38px') + '</td>'; }).join('') +
+      '<td class="tp" style="font-weight:700;text-align:center;font-size:12px"></td><td class="ta" style="text-align:center;font-size:12px"></td></tr>';
+  }).join('');
+  ov.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:1150px;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+    '<div style="padding:16px 18px 8px"><div style="font-size:17px;font-weight:700;color:#1B2A4A">&#128197; Edad at Attendance para sa SF9 &mdash; ' + sf9Esc(cls) + '</div>' +
+    '<div style="font-size:12px;color:#555;margin-top:4px">Ilagay ang <strong>birthdate</strong> (para sa Age) at ang <strong>days present</strong> kada buwan. Ang Absent ay awtomatiko (school days &minus; present). ' +
+    '<strong>Puwedeng i-paste mula sa Excel:</strong> kopyahin ang mga cell sa ATTENDANCE sheet, i-click ang unang kahon (hal. Jun ng unang learner), at pindutin ang Ctrl+V. ' +
+    'Guro lang ang makakakita ng mga birthdate.</div>' +
+    '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-s" style="padding:5px 10px;font-size:12px" onclick="sf9FillPresent()">&#10004; Punuin ng buong present ang mga blangko</button></div></div>' +
+    '<div style="overflow:auto;padding:0 18px;flex:1"><table class="tbl" id="sf9InfoT" style="width:100%;border-collapse:collapse;font-size:12px"><thead>' + head + '</thead><tbody>' + daysRow + rows + '</tbody></table></div>' +
+    '<div style="display:flex;gap:10px;padding:12px 18px;border-top:1px solid #E2E8F0">' +
+    '<button id="sf9InfoSave" onclick="sf9SaveInfo(\'' + sf9Esc(cls).replace(/'/g, "\\'") + '\')" style="flex:1;padding:11px;background:#1B2A4A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">&#128190; I-save</button>' +
+    '<button onclick="document.getElementById(\'sf9InfoOv\').remove()" style="flex:0 0 120px;padding:11px;background:#F0F2F8;color:#1B2A4A;border:1px solid #D0D4E8;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Isara</button></div></div>';
+  var t = document.getElementById('sf9InfoT');
+  t.addEventListener('input', sf9InfoTotals);
+  t.addEventListener('paste', sf9InfoPaste);
+  sf9InfoTotals();
+}
+
+function sf9InfoTotals() {
+  var t = document.getElementById('sf9InfoT'); if (!t) return;
+  var sd = [].map.call(t.querySelectorAll('.sd'), function(x) { return parseInt(x.value, 10) || 0; });
+  var tot = sd.reduce(function(a, b) { return a + b; }, 0);
+  document.getElementById('sdTot').textContent = tot;
+  [].forEach.call(t.querySelectorAll('tr[data-lrn]'), function(tr) {
+    var p = 0, any = false, over = false;
+    [].forEach.call(tr.querySelectorAll('.pr'), function(x, j) {
+      if (x.value !== '') { any = true; var v = parseInt(x.value, 10) || 0; p += v; var bad = v > sd[j] || v < 0; x.style.background = bad ? '#FEE2E2' : ''; x.classList.toggle('bad', bad); if (bad) over = true; }
+      else { x.style.background = ''; x.classList.remove('bad'); }
+    });
+    tr.querySelector('.tp').textContent = any ? p : '';
+    tr.querySelector('.ta').textContent = any ? Math.max(0, tot - p) : '';
+    var bd = tr.querySelector('.bd'), iso = sf9ParseDate(bd.value);
+    bd.style.background = iso === null ? '#FEE2E2' : '';
+    tr.querySelector('.age').textContent = iso ? sf9Age(iso) : '';
+  });
+}
+
+// I-paste ang block mula sa Excel (tab = kasunod na column, newline = kasunod na learner)
+function sf9InfoPaste(e) {
+  var el = e.target; if (!el || !el.classList || !(el.classList.contains('pr') || el.classList.contains('bd') || el.classList.contains('sd'))) return;
+  var text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!/[\t\n]/.test(text)) return;
+  e.preventDefault();
+  var lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+  var t = document.getElementById('sf9InfoT');
+  var rows = [].slice.call(t.querySelectorAll('tr[data-lrn]'));
+  var startC = parseInt(el.getAttribute('data-c'), 10);
+  if (el.classList.contains('sd')) {
+    var sds = t.querySelectorAll('.sd');
+    lines[0].split('\t').forEach(function(v, k) { if (sds[startC + k]) sds[startC + k].value = String(v).trim(); });
+  } else {
+    var startR = parseInt(el.getAttribute('data-r'), 10);
+    lines.forEach(function(line, i) {
+      var tr = rows[startR + i]; if (!tr) return;
+      line.split('\t').forEach(function(v, k) {
+        var c = startC + k; v = String(v).trim();
+        var target = c === -1 ? tr.querySelector('.bd') : tr.querySelectorAll('.pr')[c];
+        if (target) target.value = v;
+      });
+    });
+  }
+  sf9InfoTotals();
+}
+
+function sf9FillPresent() {
+  var t = document.getElementById('sf9InfoT'); if (!t) return;
+  var sd = [].map.call(t.querySelectorAll('.sd'), function(x) { return x.value; });
+  [].forEach.call(t.querySelectorAll('tr[data-lrn] .pr'), function(x) { if (x.value === '') x.value = sd[+x.getAttribute('data-c')]; });
+  sf9InfoTotals();
+}
+
+function sf9SaveInfo(cls) {
+  var t = document.getElementById('sf9InfoT'); if (!t) return;
+  var schoolDays = {}, learners = {}, bad = [];
+  [].forEach.call(t.querySelectorAll('.sd'), function(x, j) { if (x.value !== '') schoolDays[SF9_MONTHS[j]] = parseInt(x.value, 10) || 0; });
+  [].forEach.call(t.querySelectorAll('tr[data-lrn]'), function(tr) {
+    var lrn = tr.getAttribute('data-lrn'), bd = sf9ParseDate(tr.querySelector('.bd').value), present = {};
+    if (bd === null) bad.push(tr.cells[0].textContent);
+    [].forEach.call(tr.querySelectorAll('.pr'), function(x, j) { if (x.value !== '') present[SF9_MONTHS[j]] = parseInt(x.value, 10) || 0; });
+    if (bd || Object.keys(present).length) learners[lrn] = {birthdate: bd || '', present: present};
+  });
+  if (bad.length) { toast('Mali ang format ng birthdate: ' + bad.slice(0, 3).join(', ') + '. Gamitin ang MM/DD/YYYY.', 'er'); return; }
+  if (t.querySelector('.pr.bad')) { toast('May days present na mas malaki sa school days (kulay pula). Pakitama muna.', 'er'); return; }
+  var btn = document.getElementById('sf9InfoSave'); btn.disabled = true; btn.style.opacity = '.6';
+  var u = (typeof curUser !== 'undefined' && curUser) || {};
+  var data = {section: cls, schoolDays: schoolDays, learners: learners, updated: new Date().toISOString(), by: ((u.fname || '') + ' ' + (u.lname || '')).trim()};
+  db.collection('sf9info').doc(sf9InfoKey(cls)).set(data).then(function() {
+    _sf9Info[cls] = data;
+    toast('Na-save ang edad at attendance ng ' + Object.keys(learners).length + ' learner.', 'su');
+    document.getElementById('sf9InfoOv').remove();
+  }).catch(function(err) {
+    toast(err && err.code === 'permission-denied' ? 'Wala pang pahintulot sa database para dito. Sabihan ang admin na i-publish ang bagong Firestore rules.' : 'Hindi na-save: ' + (err && (err.code || err.message)), 'er');
+  }).then(function() { if (btn) { btn.disabled = false; btn.style.opacity = ''; } });
 }

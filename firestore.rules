@@ -96,6 +96,11 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['email', 'uid', 'loginId']);
     }
 
+    // Edad (birthdate) at attendance kada buwan para sa SF9: guro at admin lang, hindi mga estudyante
+    match /sf9info/{section} {
+      allow read, write: if isStaff();
+    }
+
     // Grade Lock na ipinapatupad ng server
     match /locks/{key} {
       allow read: if hasRole();
