@@ -173,9 +173,7 @@ function sf9Learner(ctx, lrn) {
 }
 
 var SF9_CSS =
-  // Walang margin ang page; ang posisyon ng kahon ay itinatakda ng sf9Off() (default: 2.5 mm mula itaas, 4 mm mula kaliwa),
-  // at puwedeng iusog pataas/pakaliwa kapag may sariling puwang ang printer
-  '@page{size:5.5in 8.5in;margin:0}' +
+  // Ang laki ng papel (@page) ay itinatakda ng print window (#pagecss) ayon sa napiling papel; ang posisyon ng kahon ng sf9Off()
   '*{box-sizing:border-box}' +
   'body{margin:0;font-family:"Bookman Old Style","Bookman","URW Bookman","URW Bookman L","Book Antiqua",Georgia,serif;font-size:10.5pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#e5e7eb}' +
   // Kalahati ng letter (5.5 x 8.5 in), portrait: idinisenyo sa 192 x 304 mm at pinaliit sa 67.5% (gaya ng 58% scale ng SF9 sheet)
@@ -194,11 +192,19 @@ var SF9_CSS =
   'table.d{margin:1mm 0 0 14mm;border-collapse:collapse}table.d td,table.d th{padding:0.3mm 6mm;font-size:10pt;text-align:center;line-height:1.3}' +
   'table.a{width:100%;border-collapse:collapse}table.a td,table.a th{border:1px solid #000;font-size:10pt;text-align:center;padding:1.4mm 0.6mm}' +
   '.box{border:1px solid #000}.line{border-bottom:1px solid #000}' +
-  '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:13px}' +
+  '.lp{width:11in;height:8.49in;display:flex;overflow:hidden;background:#fff;position:relative;page-break-after:always;break-after:page}' +
+  '.set .lp:last-child{page-break-after:auto;break-after:auto}' +
+  '.half{width:5.5in;height:100%;position:relative;overflow:hidden;flex:0 0 5.5in}.half.cut{border-left:1px dashed #9ca3af}' +
+  'body.rot .lp{transform:rotate(180deg)}' +
+  '.set{display:none}body:not(.two) .c2,body.two .c1,body:not(.two) .c2i{display:none}' +
+  '@media screen{.lp{margin:12px auto;box-shadow:0 2px 12px rgba(0,0,0,.25)}}' +
+  '.bar{position:sticky;top:0;z-index:5;background:#1B2A4A;color:#fff;padding:8px 14px;font-family:Arial,sans-serif;font-size:13px}' +
+  '.bar .row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:3px 0}.bar .small{font-size:12px;opacity:.95}' +
+  '.bar .grp{display:flex;gap:10px;align-items:center;border-left:1px solid rgba(255,255,255,.3);padding-left:12px}' +
+  '.bar label{display:flex;gap:5px;align-items:center;cursor:pointer}.bar .hint{opacity:.75;font-style:italic}' +
   '.bar button{padding:8px 16px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}' +
-  '.bar button.alt{background:#fff;color:#1B2A4A}.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}' +
-  '.set{display:none}body[data-m=all] #s-all,body[data-m=front] #s-front,body[data-m=back] #s-back,body[data-m=backrev] #s-backrev{display:block}' +
-  '@media print{.bar{display:none}body{background:#fff}.pg{margin:0;box-shadow:none}}';
+  '.bar button.alt{background:#fff;color:#1B2A4A}' +
+  '@media print{.bar{display:none}body{background:#fff}.pg,.lp{margin:0;box-shadow:none}.half.cut{border-left-color:#bbb}}';
 
 function sf9FmtG(v) { return v === null || v === undefined ? '' : String(v); }
 
@@ -305,6 +311,41 @@ function sf9Page2(ctx, L) {
 }
 
 // Buksan ang isang print window na may SF9 ng lahat ng ibinigay na LRN
+// Script ng print window (ginagawang string): pagpili ng papel, harap/likod, at pag-usog
+function sf9PopupInit() {
+  var $ = function(id) { return document.getElementById(id); };
+  var load = function(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  var save = function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var two = function() { return $('lay2').checked; };
+  window.sf9Show = function(mode) {
+    var lay = two() ? 'two' : 'one', id = lay + '-' + mode;
+    if (mode === 'back') id = lay + '-back' + (two() && !$('sw').checked ? 'ns' : '') + ($('rv').checked ? 'rev' : '');
+    [].forEach.call(document.querySelectorAll('.set'), function(x) { x.style.display = x.id === id ? 'block' : 'none'; });
+    document.body.classList.toggle('rot', two() && mode === 'back' && $('rt').checked);
+    $('pagecss').textContent = '@page{size:' + (two() ? '11in 8.5in' : '5.5in 8.5in') + ';margin:0}';
+  };
+  window.sf9P = function(mode) { sf9Show(mode); setTimeout(function() { window.print(); }, 80); };
+  window.onafterprint = function() { sf9Show('all'); };
+  window.sf9Off = function() {
+    var x = parseFloat($('ox').value) || 0, y = parseFloat($('oy').value) || 0, top = two() ? 4 : 2.5;
+    $('offcss').textContent = '.sheet{left:' + ((4 - x) / 0.675).toFixed(2) + 'mm;top:' + ((top - y) / 0.675).toFixed(2) + 'mm}';
+    save('sf9Off', x + ',' + y);
+  };
+  window.sf9Lay = function() {
+    save('sf9Layout', two() ? 'two' : 'one');
+    document.body.classList.toggle('two', two());
+    sf9Off(); sf9Show('all');
+  };
+  window.sf9Opt = function() { save('sf9Back', ($('sw').checked ? 1 : 0) + ',' + ($('rt').checked ? 1 : 0) + ',' + ($('rv').checked ? 1 : 0)); };
+  var o = load('sf9Off', '0,0').split(','); $('ox').value = o[0] || 0; $('oy').value = o[1] || 0;
+  var bo = load('sf9Back', '1,0,0').split(','); $('sw').checked = bo[0] === '1'; $('rt').checked = bo[1] === '1'; $('rv').checked = bo[2] === '1';
+  if (load('sf9Layout', 'two') === 'two') $('lay2').checked = true; else $('lay1').checked = true;
+  sf9Lay();
+}
+
+// Buksan ang isang print window na may SF9 ng lahat ng ibinigay na LRN
+//  - Kalahati ng letter (5.5 x 8.5): isang SF9 na pahina bawat papel
+//  - 2 sa isang Letter (landscape): dalawang SF9 na magkatabi, may linya sa gitna para sa paggupit
 function printSF9Batch(lrns, cls) {
   cls = cls || (document.getElementById('gradeClass') || {}).value;
   if (!cls) { toast('Pumili muna ng section.', 'er'); return; }
@@ -313,31 +354,47 @@ function printSF9Batch(lrns, cls) {
   if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
   var ctx = sf9Context(cls);
   var learners = lrns.map(function(l) { return sf9Learner(ctx, l); });
+  var F = learners.map(function(L) { return sf9Page1(ctx, L); }), B = learners.map(function(L) { return sf9Page2(ctx, L); });
+  var n = learners.length, nSheets = Math.ceil(n / 2);
   var pg = function(h) { return '<div class="pg">' + h + '</div>'; };
-  var pages = learners.map(function(L) { return pg(sf9Page1(ctx, L)) + pg(sf9Page2(ctx, L)); }).join('');
-  var title = lrns.length === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + lrns.length + ')';
+  var lp = function(l, r) { return '<div class="lp"><div class="half">' + (l || '') + '</div><div class="half cut">' + (r || '') + '</div></div>'; };
+  var set = function(id, html) { return '<div class="set" id="' + id + '">' + html + '</div>'; };
+  var rev = function(a) { return a.slice().reverse(); };
+  // Isang SF9 bawat papel
+  var one = {all: [], front: F.map(pg), back: B.map(pg)};
+  F.forEach(function(f, i) { one.all.push(pg(f), pg(B[i])); });
+  // Dalawa sa isang Letter: sa likod, pinagpapalit ang kaliwa at kanan para tumapat kapag binaligtad ang papel
+  var two = {all: [], front: [], back: [], backns: []};
+  for (var k = 0; k < nSheets; k++) {
+    var a = 2 * k, b = 2 * k + 1;
+    two.front.push(lp(F[a], F[b]));
+    two.back.push(lp(B[b], B[a]));
+    two.backns.push(lp(B[a], B[b]));
+    two.all.push(lp(F[a], F[b]), lp(B[b], B[a]));
+  }
+  var sets = set('one-all', one.all.join('')) + set('one-front', one.front.join('')) + set('one-back', one.back.join('')) +
+    set('one-backrev', rev(one.back).join('')) +
+    set('two-all', two.all.join('')) + set('two-front', two.front.join('')) + set('two-back', two.back.join('')) +
+    set('two-backrev', rev(two.back).join('')) + set('two-backns', two.backns.join('')) + set('two-backnsrev', rev(two.backns).join(''));
+  var cnt = function(c1, c2) { return '<span class="c1">' + c1 + '</span><span class="c2">' + c2 + '</span>'; };
+  var title = n === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + n + ')';
+  var inp = 'type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:50px;padding:4px;border-radius:6px;border:none"';
   w.document.open();
-  // Para sa printer na hindi kusang nagpi-print sa magkabilang side: "Harap lang" muna, saka "Likod lang"
-  var fronts = learners.map(function(L) { return pg(sf9Page1(ctx, L)); });
-  var backs = learners.map(function(L) { return pg(sf9Page2(ctx, L)); });
-  var script = 'function sf9P(m){if(m==="back"&&document.getElementById("rv").checked)m="backrev";document.body.setAttribute("data-m",m);' +
-    'setTimeout(function(){window.print();},60);}window.onafterprint=function(){document.body.setAttribute("data-m","all");};' +
-    'function sf9Off(){var x=parseFloat(document.getElementById("ox").value)||0,y=parseFloat(document.getElementById("oy").value)||0;' +
-    'document.getElementById("offcss").textContent=".sheet{left:"+((4-x)/0.675).toFixed(2)+"mm;top:"+((2.5-y)/0.675).toFixed(2)+"mm}";' +
-    'try{localStorage.setItem("sf9Off",x+","+y);}catch(e){}}' +
-    'try{var o=(localStorage.getItem("sf9Off")||"0,0").split(",");document.getElementById("ox").value=o[0]||0;document.getElementById("oy").value=o[1]||0;}catch(e){}sf9Off();';
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style><style id="offcss"></style></head><body data-m="all">' +
-    '<div class="bar" style="flex-wrap:wrap"><span>' + sf9Esc(cls) + ' &middot; ' + lrns.length + ' learner &middot; papel: kalahati ng letter (5.5 x 8.5 in)</span>' +
-    '<button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat (' + (lrns.length * 2) + ' pahina)</button>' +
-    '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang (' + lrns.length + ')</button>' +
-    '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang (' + lrns.length + ')</button>' +
-    '<label title="Gamitin kapag baligtad ang pagkakasunod ng lumabas sa printer"><input type="checkbox" id="rv"> Baligtarin ang order ng likod</label>' +
-    '<span style="display:flex;gap:8px;align-items:center;border-left:1px solid rgba(255,255,255,.3);padding-left:12px" title="Kapag malayo ang printout sa itaas o kaliwa ng papel, lagyan ng bilang (mm). Tatandaan ito.">Iusog: ' +
-    '<label>&#8593; <input id="oy" type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:52px;padding:4px;border-radius:6px;border:none"> mm</label>' +
-    '<label>&#8592; <input id="ox" type="number" step="1" min="-10" max="25" value="0" oninput="sf9Off()" style="width:52px;padding:4px;border-radius:6px;border:none"> mm</label></span></div>' +
-    '<div class="set" id="s-all">' + pages + '</div><div class="set" id="s-front">' + fronts.join('') + '</div>' +
-    '<div class="set" id="s-back">' + backs.join('') + '</div><div class="set" id="s-backrev">' + backs.slice().reverse().join('') + '</div>' +
-    '<script>' + script + '<\/script></body></html>');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style>' +
+    '<style id="pagecss"></style><style id="offcss"></style></head><body>' +
+    '<div class="bar"><div class="row"><span>' + sf9Esc(cls) + ' &middot; ' + n + ' learner</span>' +
+    '<span class="grp">Papel: <label><input type="radio" name="lay" id="lay2" onchange="sf9Lay()"> 2 sa isang Letter (landscape, gugupitin)</label>' +
+    '<label><input type="radio" name="lay" id="lay1" onchange="sf9Lay()"> Kalahati ng Letter (5.5 x 8.5)</label></span></div>' +
+    '<div class="row"><button onclick="sf9P(\'all\')" title="Para sa printer na kusang nagpi-print sa magkabilang side">&#128424;&#65039; Lahat ' +
+    cnt('(' + (n * 2) + ' pahina)', '(' + (nSheets * 2) + ' pahina)') + '</button>' +
+    '<button class="alt" onclick="sf9P(\'front\')">1&#65039;&#8419; Harap lang ' + cnt('(' + n + ')', '(' + nSheets + ' papel)') + '</button>' +
+    '<button class="alt" onclick="sf9P(\'back\')">2&#65039;&#8419; Likod lang ' + cnt('(' + n + ')', '(' + nSheets + ' papel)') + '</button>' +
+    '<span class="grp">Iusog: <label>&#8593; <input id="oy" ' + inp + '> mm</label><label>&#8592; <input id="ox" ' + inp + '> mm</label></span></div>' +
+    '<div class="row small">Sa likod: <label class="c2i"><input type="checkbox" id="sw" onchange="sf9Opt()"> Pagpalitin ang kaliwa at kanan</label>' +
+    '<label class="c2i"><input type="checkbox" id="rt" onchange="sf9Opt()"> Baligtarin (180&deg;)</label>' +
+    '<label><input type="checkbox" id="rv" onchange="sf9Opt()"> Baligtarin ang order ng papel</label>' +
+    '<span class="hint">Subukan muna sa 2 learner. Kapag hindi tumapat ang likod, baguhin ang mga check dito. Tatandaan ang setting.</span></div></div>' +
+    sets + '<script>(' + sf9PopupInit.toString() + ')();<\/script></body></html>');
   w.document.close();
 }
 
