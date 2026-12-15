@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261215s';
+var SF9_VERSION = '20261215t';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -381,7 +381,8 @@ function printSF9Batch(lrns, cls) {
   cls = cls || (document.getElementById('gradeClass') || {}).value;
   if (!cls) { toast('Pumili muna ng section.', 'er'); return; }
   if (!lrns || !lrns.length) { toast('Walang napiling learner.', 'er'); return; }
-  var w = window.open('', '_blank');
+  // Bubuksan ang sf9-print.html (sariling address sa portal), na kukuha ng laman mula sa window._sf9Html
+  var w = window.open('sf9-print.html?v=' + SF9_VERSION, '_blank');
   if (!w) { toast('Hinarangan ng browser ang print window. Payagan ang pop-ups para sa dbaminhs.org.', 'er'); return; }
   var ctx = sf9Context(cls);
   var learners = lrns.map(function(l) { return sf9Learner(ctx, l); });
@@ -410,8 +411,7 @@ function printSF9Batch(lrns, cls) {
   var cnt = function(c1, c2) { return '<span class="c1">' + c1 + '</span><span class="c2">' + c2 + '</span>'; };
   var title = n === 1 ? 'SF9 - ' + learners[0].name : 'SF9 - ' + cls + ' (' + n + ')';
   var inp = 'type="number" step="1" min="-120" max="120" value="0" oninput="sf9Off()" style="width:56px;padding:4px;border-radius:6px;border:none"';
-  w.document.open();
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style>' +
+  window._sf9Html = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + sf9Esc(title) + '</title><style>' + SF9_CSS + '</style>' +
     '<style id="pagecss"></style><style id="offcss"></style></head><body>' +
     '<div class="bar"><div class="row"><span>' + sf9Esc(cls) + ' &middot; ' + n + ' learner &middot; <b style="background:#E85D1A;padding:1px 6px;border-radius:4px">SF9 bersyon ' + SF9_VERSION + '</b></span>' +
     '<span class="grp">Papel: <label><input type="radio" name="lay" id="lay2" onchange="sf9Lay()"> 2 sa isang Letter (landscape, gugupitin)</label>' +
@@ -428,7 +428,6 @@ function printSF9Batch(lrns, cls) {
     '<label><input type="checkbox" id="rv" onchange="sf9Opt()"> Baligtarin ang order ng papel</label>' +
     '<span class="hint">Subukan muna sa 2 learner. Iusog: positibo = pataas/pakaliwa, negatibo = pababa/pakanan. Tatandaan ang setting.</span></div></div>' +
     sets + '<script>(' + sf9PopupInit.toString() + ')();<\/script></body></html>');
-  w.document.close();
 }
 
 function printSF9(lrn) { printSF9Batch([lrn]); }

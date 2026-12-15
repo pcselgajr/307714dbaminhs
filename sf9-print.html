@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fil"><head><meta charset="utf-8"><title>SF9 Print</title></head>
+<body style="font-family:Arial,sans-serif;padding:30px;color:#1B2A4A">
+<p id="msg">Inihahanda ang SF9...</p>
+<script>
+// Pahina ng SF9 print preview: kinukuha ang laman mula sa portal na nagbukas nito
+window.addEventListener('load', function() { setTimeout(function() {
+  var o = null;
+  try { o = window.opener; } catch (e) {}
+  var html = null;
+  try { html = o && o._sf9Html; if (o) o._sf9Html = null; } catch (e) {}
+  if (!html) {
+    document.getElementById('msg').textContent = 'Walang SF9 na ipi-print. Isara ang tab na ito at buksan ulit ang Print SF9 mula sa portal.';
+    return;
+  }
+  document.open(); document.write(html); document.close();
+}, 0); });
+</script>
+</body></html>
