@@ -472,3 +472,39 @@ function runAccountMigration() {
 })();
 
 console.log('Admin Security loaded');
+
+// ---------- Backup: i-download ang buong database bilang isang JSON file ----------
+// Para may sariling kopya ang admin kung sakaling may mabura o masira.
+function _bkVal(v) {
+  if (v && typeof v.toDate === 'function') return {__timestamp: v.toDate().toISOString()};
+  if (Array.isArray(v)) return v.map(_bkVal);
+  if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function(k) { o[k] = _bkVal(v[k]); }); return o; }
+  return v;
+}
+function downloadBackup() {
+  if (!secIsAdmin()) { toast('Admin lang ang puwedeng mag-download ng backup.', 'er'); return; }
+  var cols = ['portal_data', 'config', 'locks', 'roles', 'login_map', 'sf9info', 'signup_inbox', 'reset_inbox', 'enroll_inbox'];
+  var out = {project: 'dbaminhs-bd727', exportedAt: new Date().toISOString(), by: (window.currentAdmin && (currentAdmin.name || currentAdmin.username)) || '', collections: {}};
+  var counts = [];
+  toast('Inihahanda ang backup...', 'su');
+  Promise.all(cols.map(function(c) {
+    return db.collection(c).get({source: 'server'}).then(function(snap) {
+      var docs = {};
+      snap.forEach(function(d) { docs[d.id] = _bkVal(d.data()); });
+      out.collections[c] = docs;
+      counts.push(c + ': ' + snap.size);
+    }).catch(function(e) { out.collections[c] = {__error: (e && e.code) || String(e)}; counts.push(c + ': hindi mabasa'); });
+  })).then(function() {
+    var nStudents = 0;
+    try { nStudents = JSON.parse(out.collections.portal_data.students.data).length; } catch (e) {}
+    if (!out.collections.portal_data || !Object.keys(out.collections.portal_data).length) { toast('Walang nakuhang datos. Subukan ulit.', 'er'); return; }
+    var blob = new Blob([JSON.stringify(out)], {type: 'application/json'});
+    var d = new Date(), pad = function(n) { return ('0' + n).slice(-2); };
+    var name = 'dbaminhs-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    try { localStorage.setItem('dbaminhsLastBackup', d.toISOString()); } catch (e) {}
+    toast('Na-download ang backup (' + Object.keys(out.collections.portal_data).length + ' document, ' + nStudents + ' estudyante). Itago ito sa ligtas na lugar; may personal na datos ito.', 'su');
+    console.log('Backup:', counts.join(', '));
+  });
+}

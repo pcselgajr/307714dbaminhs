@@ -197,6 +197,7 @@ tr:hover td{background:var(--cr)}
 <div class="tb-btn" title="Mga kailangang asikasuhin" onclick="showAdminNotifs()">&#128276;<span class="ndot" id="notifDot" style="display:none"></span></div>
 <div class="tb-btn" title="View Portal" onclick="window.open('./index.html','_blank')">&#127760;</div>
 <div class="tb-btn" title="Refresh" onclick="adminRefresh()">&#8635;</div>
+<div class="tb-btn" title="I-download ang Backup ng buong database" onclick="downloadBackup()">&#128190;</div>
 <div class="tb-btn" title="Palitan ang password ko" onclick="openMyPassword()">&#128273;</div>
 <div class="tb-btn" title="Logout" onclick="doLogout()">&#9211;</div>
 </div>
@@ -525,9 +526,9 @@ tr:hover td{background:var(--cr)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="show-password.js?v=20261215x"></script>
-<script src="firebase-data.js?v=20261215x"></script>
-<script src="admin-logic.js?v=20261215x"></script>
+<script src="show-password.js?v=20261215y"></script>
+<script src="firebase-data.js?v=20261215y"></script>
+<script src="admin-logic.js?v=20261215y"></script>
 
 <script>
 // INLINE FIX - overrides cached JS
@@ -612,7 +613,7 @@ window.previewImg = function(event) {
 
 console.log('INLINE FIX LOADED - News form with image upload ready!');
 </script>
-<script src="admin-password-patch.js?v=20261215x"></script>
-<script src="admin-security.js?v=20261215x"></script>
+<script src="admin-password-patch.js?v=20261215y"></script>
+<script src="admin-security.js?v=20261215y"></script>
 </body>
 </html>
