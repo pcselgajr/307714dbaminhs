@@ -2365,10 +2365,15 @@ function getPrintHeader(title, cls) {
   var schoolName = settings.schoolName || 'Dr. Bonifacio A. Masilungan Integrated National High School';
   var sy = settings.schoolYear || 'SY 2025-2026';
   var teacherName = curUser ? (curUser.fname + ' ' + curUser.lname).toUpperCase() : '';
+  var logo = function(b64, alt) { return '<img src="data:image/png;base64,' + b64 + '" alt="' + alt + '" style="width:78px;height:78px;object-fit:contain;flex:none">'; };
   return '<div style="text-align:center;margin-bottom:16px">' +
-    '<div style="font-size:13px">Republic of the Philippines — Department of Education</div>' +
+    '<div style="display:flex;align-items:center;justify-content:center;gap:18px">' +
+    logo(DEPED_B64, 'DepEd') +
+    '<div><div style="font-size:13px">Republic of the Philippines</div>' +
+    '<div style="font-size:13px;font-weight:600">Department of Education</div>' +
     '<div style="font-size:16px;font-weight:700;margin:4px 0">' + schoolName + '</div>' +
-    '<div style="font-size:13px">' + sy + '</div>' +
+    '<div style="font-size:13px">' + sy + '</div></div>' +
+    logo(SCHOOL_B64, 'School') + '</div>' +
     '<div style="font-size:18px;font-weight:700;margin:12px 0 4px">' + title + '</div>' +
     '<div style="font-size:14px">Section: <strong>' + cls + '</strong></div>' +
     '<div style="font-size:13px">Class Adviser: <strong>' + teacherName + '</strong></div>' +
@@ -2498,9 +2503,12 @@ function printGradePerLearner(term) {
 
     return '<div style="page-break-after:always;padding:10px">' +
       '<div style="text-align:center;margin-bottom:12px">' +
-      '<div style="font-size:11px">Republic of the Philippines — Department of Education</div>' +
+      '<div style="display:flex;align-items:center;justify-content:center;gap:14px">' +
+      '<img src="data:image/png;base64,' + DEPED_B64 + '" alt="DepEd" style="width:58px;height:58px;object-fit:contain">' +
+      '<div><div style="font-size:11px">Republic of the Philippines</div><div style="font-size:11px;font-weight:600">Department of Education</div>' +
       '<div style="font-size:14px;font-weight:700">' + schoolName + '</div>' +
-      '<div style="font-size:11px">' + sy + '</div>' +
+      '<div style="font-size:11px">' + sy + '</div></div>' +
+      '<img src="data:image/png;base64,' + SCHOOL_B64 + '" alt="School" style="width:58px;height:58px;object-fit:contain"></div>' +
       '<div style="font-size:16px;font-weight:700;margin:8px 0 2px">INDIVIDUAL GRADE REPORT — ' + selectedTerm.replace('_',' ') + '</div>' +
       '</div>' +
       '<table style="margin-bottom:8px"><tr><td style="text-align:left;border:none;padding:2px"><strong>Name:</strong> ' + r.name.toUpperCase() + '</td><td style="text-align:left;border:none;padding:2px"><strong>LRN:</strong> ' + lrn + '</td></tr>' +
