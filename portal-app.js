@@ -889,7 +889,7 @@ function handleCSVUpload(event) {
       var total = 0, count = 0;
       allSubjects.forEach(function(s) {
         var v = r.grades[s];
-        if (v !== undefined) { total += v; count++; }
+        if (v !== undefined && !gaSkip(s, allSubjects)) { total += v; count++; }
         var color = v !== undefined ? (v >= 75 ? '#22c55e' : '#ef4444') : '#ccc';
         html += '<td style="text-align:center;color:' + color + ';font-weight:600;font-size:12px">' + (v !== undefined ? v : '--') + '</td>';
       });
@@ -1044,7 +1044,7 @@ function updateGradeView() {
     var total = 0, count = 0;
     allSubjects.forEach(function(s) {
       var v = g[s];
-      if (v !== undefined) { total += v; count++; }
+      if (v !== undefined && !gaSkip(s, allSubjects)) { total += v; count++; }
       html += '<td style="text-align:center;font-size:12px">' + (v !== undefined ? v : '<span style="color:var(--g5)">—</span>') + '</td>';
     });
     var avg = count > 0 ? Math.round((total / count) * 10) / 10 : null;
@@ -1277,7 +1277,7 @@ function buildTermGradeTable(term, section, termData, lrn) {
       html += '<td><span class="badge" style="background:#FEF3C7;color:#92400E">Wala pang grade</span></td></tr>';
       return;
     }
-    total += v; count++;
+    if (!gaSkip(s, expected)) { total += v; count++; }
     var ok = v >= 75;
     html += '<td style="text-align:center"><strong>' + v + '</strong></td>';
     html += '<td><span class="badge ' + (ok ? 'b-g' : 'b-r') + '">' + (ok ? 'Passed' : 'Failed') + '</span></td></tr>';
@@ -2432,7 +2432,7 @@ function printGradeSummary(term) {
       var total = 0, count = 0;
       var cells = allSubjects.map(function(s) {
         var v = g[s];
-        if (v !== undefined) { total += v; count++; }
+        if (v !== undefined && !gaSkip(s, allSubjects)) { total += v; count++; }
         return '<td>' + (v !== undefined ? v : '—') + '</td>';
       }).join('');
       var avg = count > 0 ? Math.round((total / count) * 10) / 10 : '—';
@@ -2490,7 +2490,7 @@ function printGradePerLearner(term) {
     var total = 0, count = 0;
     var rows = allSubjects.map(function(s) {
       var v = g[s];
-      if (v !== undefined) { total += v; count++; }
+      if (v !== undefined && !gaSkip(s, allSubjects)) { total += v; count++; }
       return '<tr><td style="text-align:left;padding-left:8px">' + s + '</td><td>' + (v !== undefined ? v : '—') + '</td><td>' + (v !== undefined ? (v >= 75 ? 'Passed' : 'Failed') : '—') + '</td></tr>';
     }).join('');
     var avg = count > 0 ? Math.round((total / count) * 10) / 10 : '—';

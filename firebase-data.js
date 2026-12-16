@@ -20,8 +20,31 @@ console.log("Firebase connected!");
 var _cache = {};
 
 // Load data from Firestore (returns from cache first, then updates)
+// MAPEH (JHS): kinukuwenta mula sa Music and Arts at PE and Health (average), para may grade ang
+// MAPEH sa lahat ng view kahit ang mga component lang ang in-encode ng subject teacher.
+var _RE_MUS = /music/i, _RE_PEH = /physical|health|^\s*p\.?\s*e\.?\b/i;
+function deriveMapeh(sheet) {
+  if (!sheet || typeof sheet !== 'object') return sheet;
+  Object.keys(sheet).forEach(function(l) {
+    var g = sheet[l] && sheet[l].grades; if (!g || typeof g !== 'object') return;
+    var m = null, p = null;
+    Object.keys(g).forEach(function(k) {
+      var v = g[k] === '' || g[k] === null ? NaN : Number(g[k]); if (isNaN(v)) return;
+      if (/mapeh/i.test(k)) return;
+      if (m === null && _RE_MUS.test(k)) m = v; else if (p === null && _RE_PEH.test(k)) p = v;
+    });
+    if (m !== null && p !== null) g.MAPEH = Math.round((m + p) / 2);
+  });
+  return sheet;
+}
+// Sa General Average, ang MAPEH ay isang learning area lang: huwag nang bilangin ang mga component
+// (Music and Arts, PE and Health) kapag may MAPEH sa listahan ng subject.
+function gaSkip(subj, list) {
+  if (!list || /mapeh/i.test(subj) || !(_RE_MUS.test(subj) || _RE_PEH.test(subj))) return false;
+  return list.some(function(x) { return /^\s*mapeh\s*$/i.test(x); });
+}
 function loadData(key, defaults) {
-  if (_cache[key]) return _cache[key];
+  if (_cache[key]) return key.indexOf('grades_') === 0 ? deriveMapeh(_cache[key]) : _cache[key];
   return JSON.parse(JSON.stringify(defaults));
 }
 
