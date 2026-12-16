@@ -879,7 +879,7 @@ function handleCSVUpload(event) {
     html += '</div>';
     html += '<div style="overflow-x:auto"><table><thead><tr><th>LRN</th><th>Name</th>';
     allSubjects.forEach(function(s) {
-      html += '<th style="font-size:11px;white-space:normal;min-width:70px;max-width:120px;line-height:1.25;vertical-align:bottom">' + gradeEsc(s) + '</th>';
+      html += '<th style="font-size:11px;white-space:normal;min-width:70px;max-width:120px;line-height:1.25;vertical-align:middle;text-align:center">' + gradeEsc(s) + '</th>';
     });
     html += '<th>Average</th><th>Remarks</th></tr></thead><tbody>';
     
@@ -1024,7 +1024,7 @@ function updateGradeView() {
     '<th style="' + thBase + ';left:110px;z-index:3;min-width:160px">Name</th>';
   allSubjects.forEach(function(s) {
     // Buong pangalan ng subject, naka-wrap (hindi na pinuputol)
-    html += '<th title="' + gradeEsc(s) + '" style="' + thBase + ';white-space:normal;min-width:84px;max-width:140px;font-size:11px;line-height:1.25;vertical-align:bottom;text-align:center">' + gradeEsc(s) + '</th>';
+    html += '<th title="' + gradeEsc(s) + '" style="' + thBase + ';white-space:normal;min-width:84px;max-width:140px;font-size:11px;line-height:1.25;vertical-align:middle;text-align:center">' + gradeEsc(s) + '</th>';
   });
   html += '<th style="' + thBase + '">Avg</th><th style="' + thBase + '">Remarks</th><th style="' + thBase + '">Visible</th><th style="' + thBase + '">Action</th></tr></thead><tbody>';
 
@@ -2425,7 +2425,7 @@ function printGradeSummary(term) {
     return s === 'Mathematics' ? 'Math' : s === 'Music & Arts' ? 'M&A' : s === 'PE & Health' ? 'PE' : s === 'Araling Panlipunan' ? 'AP' : s === 'Edukasyon sa Pagpapakatao' ? 'EsP' : s;
   });
 
-  var thead = '<tr><th>#</th><th>LRN</th><th style="text-align:left">Name</th>' + allSubjects.map(function(l){ return '<th style="white-space:normal;max-width:80px;line-height:1.2;vertical-align:bottom">' + gradeEsc(l) + '</th>'; }).join('') + '<th>GEN AVG</th><th>Remarks</th></tr>';
+  var thead = '<tr><th>#</th><th>LRN</th><th style="text-align:left">Name</th>' + allSubjects.map(function(l){ return '<th style="white-space:normal;max-width:80px;line-height:1.2;vertical-align:middle;text-align:center">' + gradeEsc(l) + '</th>'; }).join('') + '<th>GEN AVG</th><th>Remarks</th></tr>';
 
   var rowNum = 0;
   function buildRows(students) {
