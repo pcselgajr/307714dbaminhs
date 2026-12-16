@@ -1024,7 +1024,7 @@ function updateGradeView() {
     '<th style="' + thBase + ';left:110px;z-index:3;min-width:160px">Name</th>';
   allSubjects.forEach(function(s) {
     // Buong pangalan ng subject, naka-wrap (hindi na pinuputol)
-    html += '<th title="' + gradeEsc(s) + '" style="' + thBase + ';white-space:normal;min-width:78px;max-width:120px;font-size:11px;line-height:1.25;vertical-align:bottom;text-align:center">' + gradeEsc(s) + '</th>';
+    html += '<th title="' + gradeEsc(s) + '" style="' + thBase + ';white-space:normal;min-width:84px;max-width:140px;font-size:11px;line-height:1.25;vertical-align:bottom;text-align:center">' + gradeEsc(s) + '</th>';
   });
   html += '<th style="' + thBase + '">Avg</th><th style="' + thBase + '">Remarks</th><th style="' + thBase + '">Visible</th><th style="' + thBase + '">Action</th></tr></thead><tbody>';
 
