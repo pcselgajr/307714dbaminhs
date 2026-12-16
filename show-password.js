@@ -12,6 +12,7 @@
     inp.style.paddingRight = '42px';
     var b = document.createElement('button');
     b.type = 'button';
+    b.className = 'no3d';
     b.tabIndex = -1;
     b.innerHTML = EYE;
     b.setAttribute('aria-label', 'Ipakita ang password');

@@ -45,6 +45,7 @@
     if (el.dataset.b3d) return;
     if (el.offsetHeight && el.offsetHeight < 24) { el.dataset.b3d = 'skip'; return; }
     if (el.closest('.no3d')) { el.dataset.b3d = 'skip'; return; }
+    if (!el.textContent.replace(/\s+/g, '').length) { el.dataset.b3d = 'skip'; return; } // icon lang: walang 3D na hugis
     var k = solidBg(el);
     if (!el.offsetParent && !k) return; // hindi pa nakikita: subukan ulit mamaya
     el.dataset.b3d = k ? '1' : 'skip';
@@ -55,7 +56,7 @@
     var els = root.matches && root.matches(SEL) ? [root] : [];
     var c = root.closest && root.closest(SEL); if (c && els.indexOf(c) < 0) els.push(c);
     els = els.concat([].slice.call(root.querySelectorAll ? root.querySelectorAll(SEL) : []));
-    els.forEach(function(el) { iconize(el); style(el); });
+    els.forEach(function(el) { if (el.closest('.no3d')) return; iconize(el); style(el); });
   }
   var pend = [], sched = false;
   function flush() { sched = false; var p = pend; pend = []; p.forEach(fix); }
