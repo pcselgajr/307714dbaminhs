@@ -2376,7 +2376,11 @@ function printWinToExcel(win) {
     pages.forEach(function(t, i) {
       // Header: mga linya ng text bago ang table (pangalan ng paaralan, pamagat, section)
       var hdr = [], el = t.previousElementSibling;
-      while (el && !hdr.length) { if (el.innerText && el.innerText.trim()) hdr = el.innerText.split('\n').map(function(x) { return x.trim(); }).filter(Boolean); el = el.previousElementSibling; }
+      while (el && !hdr.length) {
+        var leaves = [].slice.call(el.querySelectorAll('div')).filter(function(d) { return !d.querySelector('div'); });
+        hdr = (leaves.length ? leaves : [el]).map(function(d) { return (d.textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+        el = el.previousElementSibling;
+      }
       var ws = XLSX.utils.aoa_to_sheet(hdr.map(function(x) { return [x]; }));
       XLSX.utils.sheet_add_dom(ws, t, {origin: 'A' + (hdr.length + 2), raw: false});
       Object.keys(ws).forEach(function(k) {
