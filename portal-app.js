@@ -4385,7 +4385,7 @@ function enrollClosedMsg(c) {
     '<div style="font-size:42px;line-height:1;margin-bottom:10px">&#128274;</div>' +
     '<div style="font-size:18px;font-weight:700;color:#1B2A4A;margin-bottom:8px">Sarado pa ang Online Enrollment</div>' +
     '<div style="font-size:14px;color:#555;line-height:1.6;margin-bottom:18px">Hindi pa bukas ang online enrollment' + (c.sy ? ' para sa S.Y. ' + gradeEsc(c.sy) : '') + '. Abangan ang anunsyo ng paaralan dito sa portal kung kailan ito magbubukas.</div>' +
-    '<button onclick="document.getElementById(\'enrollClosedOv\').remove()" style="padding:10px 26px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Sige</button></div>';
+    '<button onclick="document.getElementById(\'enrollClosedOv\').remove()" style="padding:10px 26px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">OK</button></div>';
   document.body.appendChild(ov);
 }
 
