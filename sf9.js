@@ -8,7 +8,7 @@
 // Isang print window para sa lahat ng napiling learner (isang SF9 = dalawang pahina).
 // ============================================
 
-var SF9_VERSION = '20261216f';
+var SF9_VERSION = '20261217a';
 var SF9_TERMS = ['Term_1', 'Term_2', 'Term_3'];
 var SF9_MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
 // Awtomatikong komento ng adviser (pareho sa "AUTO REMARKS TABLE" ng SF9 sheet)
@@ -82,7 +82,7 @@ function sf9Context(cls) {
     schoolYear: String(settings.schoolYear || '').replace(/^S\.?Y\.?\s*/i, ''),
     schoolHead: String(settings.schoolHead || settings.principal || 'MELITA P. OPINA').toUpperCase(),
     schoolHeadTitle: settings.schoolHeadTitle || 'Assistant School Principal II',
-    adviser: ((u.fname || '') + ' ' + (u.lname || '')).trim().toUpperCase(),
+    adviser: (typeof officialTeacherName === 'function' ? officialTeacherName(u) : ((u.fname || '') + ' ' + (u.lname || '')).trim().toUpperCase()),
     info: (typeof _sf9Info !== 'undefined' && _sf9Info[cls]) || {}
   };
 }

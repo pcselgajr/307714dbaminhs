@@ -2359,11 +2359,22 @@ function openPrintWindow(html) {
   setTimeout(function() { win.print(); }, 500);
 }
 
+// Opisyal na pangalan ng guro sa mga form (SF9, print): kinukuha sa Teachers directory kung mas buo
+// (hal. may middle initial: "Prosphy X. Selga Jr."); kung wala, ang pangalan sa account.
+function officialTeacherName(u) {
+  u = u || (typeof curUser !== 'undefined' ? curUser : null);
+  if (!u) return '';
+  var acct = ((u.fname || '') + ' ' + (u.lname || '')).replace(/\s+/g, ' ').trim();
+  var t = (loadData('teachers', []) || []).find(function(x) { return u.eid && String(x.eid) === String(u.eid); });
+  var n = (t && t.name && t.name.trim().split(/\s+/).length > acct.split(/\s+/).length) ? t.name.trim() : acct;
+  return n.replace(/\b(jr|sr)\.?$/i, function(m) { return m.replace('.', '').toUpperCase() + '.'; }).toUpperCase();
+}
+
 function getPrintHeader(title, cls) {
   var settings = loadData('settings', DEFAULT_SETTINGS);
   var schoolName = settings.schoolName || 'Dr. Bonifacio A. Masilungan Integrated National High School';
   var sy = settings.schoolYear || 'SY 2025-2026';
-  var teacherName = curUser ? (curUser.fname + ' ' + curUser.lname).toUpperCase() : '';
+  var teacherName = curUser ? officialTeacherName() : '';
   var logo = function(b64, alt) { return '<img src="data:image/png;base64,' + b64 + '" alt="' + alt + '" style="width:78px;height:78px;object-fit:contain;flex:none">'; };
   return '<div style="text-align:center;margin-bottom:16px">' +
     '<div style="display:flex;align-items:center;justify-content:center;gap:18px">' +
@@ -2456,7 +2467,7 @@ function printGradeSummary(term) {
     tableRows += '<tr><td colspan="' + (allSubjects.length + 5) + '" class="section-label">OTHER</td></tr>' + buildRows(others);
   }
 
-  var teacherName = curUser ? (curUser.fname + ' ' + curUser.lname).toUpperCase() : '___________________';
+  var teacherName = curUser ? officialTeacherName() : '___________________';
   var html = '<!DOCTYPE html><html><head><title>Grade Summary - ' + cls + '</title>' + getPrintStyles() + '</head><body>' +
     getPrintHeader('CLASS GRADE SUMMARY — ' + selectedTerm.replace('_',' '), cls) +
     '<table><thead>' + thead + '</thead><tbody>' + tableRows + '</tbody></table>' +
@@ -2486,7 +2497,7 @@ function printGradePerLearner(term) {
   var sortedLrns = sortByLastName(lrns, function(lrn){ return data[lrn].name; });
   var schoolName = (loadData('settings', DEFAULT_SETTINGS).schoolName) || 'Dr. Bonifacio A. Masilungan Integrated National High School';
   var sy = (loadData('settings', DEFAULT_SETTINGS).schoolYear) || 'SY 2025-2026';
-  var teacherName = curUser ? (curUser.fname + ' ' + curUser.lname).toUpperCase() : '___________________';
+  var teacherName = curUser ? officialTeacherName() : '___________________';
 
   var pages = sortedLrns.map(function(lrn) {
     var r = data[lrn];
@@ -2580,7 +2591,7 @@ function printConsolidatedSummary() {
   if (females.length>0) rows += '<tr><td colspan="' + (allSubjects.length*3+4) + '" style="background:#1B2A4A;color:#fff;font-weight:700;padding:4px 8px;font-size:11px;border:1px solid #ccc">FEMALE</td></tr>' + females.map(function(l){ return buildRow(l, ++rowNum); }).join('');
   if (others.length>0) rows += '<tr><td colspan="' + (allSubjects.length*3+4) + '" style="background:#555;color:#fff;font-weight:700;padding:4px 8px;font-size:11px;border:1px solid #ccc">OTHER</td></tr>' + others.map(function(l){ return buildRow(l, ++rowNum); }).join('');
 
-  var teacherName = curUser ? (curUser.fname+' '+curUser.lname).toUpperCase() : '___________________';
+  var teacherName = curUser ? officialTeacherName() : '___________________';
   var html = '<!DOCTYPE html><html><head><title>Consolidated Grades - ' + cls + '</title>' + getPrintStyles() +
     '<style>table{font-size:10px}th,td{border:1px solid #ccc;padding:3px 5px}</style>' +
     '</head><body>' + getPrintHeader('CONSOLIDATED GRADE REPORT', cls) +
@@ -2623,7 +2634,7 @@ function printConsolidatedPerLearner() {
   var sortedLrns = sortByLastName(Object.keys(allLrns), function(lrn){ return allLrns[lrn].name; });
   var schoolName = (settings.schoolName) || 'Dr. Bonifacio A. Masilungan Integrated National High School';
   var sy = (settings.schoolYear) || 'SY 2025-2026';
-  var teacherName = curUser ? (curUser.fname+' '+curUser.lname).toUpperCase() : '___________________';
+  var teacherName = curUser ? officialTeacherName() : '___________________';
   var termColors = { Term_1: '#1B6FA0', Term_2: '#2D8B46', Term_3: '#B45309' };
 
   var pages = sortedLrns.map(function(lrn) {
@@ -2829,7 +2840,7 @@ function printAttendanceSummary() {
   if (lrns.length === 0) { toast('No attendance records to print yet.', 'er'); return; }
 
   var sortedLrns = sortByLastName(lrns, function(lrn){ return data[lrn].name; });
-  var teacherName = curUser ? (curUser.fname + ' ' + curUser.lname).toUpperCase() : '___________________';
+  var teacherName = curUser ? officialTeacherName() : '___________________';
 
   var rowNum = 0;
   var tableRows = sortedLrns.map(function(lrn) {
