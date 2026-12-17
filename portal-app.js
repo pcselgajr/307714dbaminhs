@@ -4363,12 +4363,31 @@ function openLegal(kind) {
 }
 function closeLegal() { document.getElementById('legalModal').style.display = 'none'; }
 
-// Ipakita lang ang "Mag-Enroll Online" kapag binuksan ng admin ang enrollment (config/enrollment)
+// "Mag-Enroll Online": laging nakikita. Kapag sarado pa ang enrollment (config/enrollment),
+// may lalabas na mensahe sa halip na pumunta sa enrollment form.
+var _enrollCfg = null;
 try {
-  db.collection('config').doc('enrollment').get().then(function(d) {
-    if (d.exists && d.data().open === true) document.querySelectorAll('.enroll-link').forEach(function(e) { e.style.display = ''; });
-  }).catch(function() {});
+  db.collection('config').doc('enrollment').get().then(function(d) { _enrollCfg = d.exists ? d.data() : {open: false}; }).catch(function() { _enrollCfg = {open: false}; });
 } catch (e) {}
+function enrollClick(ev) {
+  if (ev) ev.preventDefault();
+  var go = function() { window.location.href = 'enrollment.html'; };
+  var check = _enrollCfg ? Promise.resolve(_enrollCfg) : db.collection('config').doc('enrollment').get().then(function(d) { return (_enrollCfg = d.exists ? d.data() : {open: false}); }).catch(function() { return {open: false}; });
+  check.then(function(c) { if (c && c.open === true) go(); else enrollClosedMsg(c || {}); });
+  return false;
+}
+function enrollClosedMsg(c) {
+  var old = document.getElementById('enrollClosedOv'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'enrollClosedOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10060;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+  ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)">' +
+    '<div style="font-size:42px;line-height:1;margin-bottom:10px">&#128274;</div>' +
+    '<div style="font-size:18px;font-weight:700;color:#1B2A4A;margin-bottom:8px">Sarado pa ang Online Enrollment</div>' +
+    '<div style="font-size:14px;color:#555;line-height:1.6;margin-bottom:18px">Hindi pa bukas ang online enrollment' + (c.sy ? ' para sa S.Y. ' + gradeEsc(c.sy) : '') + '. Abangan ang anunsyo ng paaralan sa portal at sa Facebook page ng DBAMINHS kung kailan ito magbubukas.</div>' +
+    '<button onclick="document.getElementById(\'enrollClosedOv\').remove()" style="padding:10px 26px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Sige</button></div>';
+  document.body.appendChild(ov);
+}
 
 // ============================================
 // MGA DOCUMENT NA KAILANGAN NG ESTUDYANTE AT MAGULANG (para makatipid sa Firestore reads)
