@@ -2471,6 +2471,16 @@ function officialTeacherName(u) {
   return n.replace(/\b(jr|sr)\.?$/i, function(m) { return m.replace('.', '').toUpperCase() + '.'; }).toUpperCase();
 }
 
+// Pangalan ng learner sa mga report, ayon sa SF1: "APELYIDO, PANGALAN EXT GITNANG-PANGALAN".
+// Kinukuha sa SF1 masterlist o sa Students (kung galing SF1); kung wala, inaayos mula sa pangalan.
+function learnerFormName(cls, lrn, name) {
+  var r = (typeof sf1MlFind === 'function' && cls) ? sf1MlFind(cls, lrn) : null;
+  if (!(r && r.last)) { var st = (loadData('students', []) || []).find(function(x) { return String(x.lrn) === String(lrn); }); if (st && st.sf1 && st.last) r = st; }
+  if (r && r.last) return (r.last + ', ' + [r.first, r.ext, r.mid].filter(Boolean).join(' ')).toUpperCase();
+  var n = String(name || lrn || '');
+  return (n.indexOf(',') > -1 ? n : toLastFirst(n)).toUpperCase();
+}
+
 function getPrintHeader(title, cls) {
   var settings = loadData('settings', DEFAULT_SETTINGS);
   var schoolName = settings.schoolName || 'Dr. Bonifacio A. Masilungan Integrated National High School';
@@ -2553,7 +2563,7 @@ function printGradeSummary(term) {
       }).join('');
       var avg = count > 0 ? Math.round((total / count) * 10) / 10 : '—';
       var passed = typeof avg === 'number' && avg >= 75;
-      return '<tr><td>' + rowNum + '</td><td style="font-size:9px">' + item.lrn + '</td><td style="text-align:left">' + r.name.toUpperCase() + '</td>' + cells + '<td class="' + (passed ? 'passed' : 'failed') + '">' + avg + '</td><td class="' + (passed ? 'passed' : 'failed') + '">' + (typeof avg === 'number' ? (passed ? 'PASSED' : 'FAILED') : '—') + '</td></tr>';
+      return '<tr><td>' + rowNum + '</td><td style="font-size:9px">' + item.lrn + '</td><td style="text-align:left">' + learnerFormName(cls, item.lrn, r.name) + '</td>' + cells + '<td class="' + (passed ? 'passed' : 'failed') + '">' + avg + '</td><td class="' + (passed ? 'passed' : 'failed') + '">' + (typeof avg === 'number' ? (passed ? 'PASSED' : 'FAILED') : '—') + '</td></tr>';
     }).join('');
   }
 
@@ -2622,7 +2632,7 @@ function printGradePerLearner(term) {
       '<img src="data:image/png;base64,' + SCHOOL_B64 + '" alt="School" style="width:58px;height:58px;object-fit:contain"></div>' +
       '<div style="font-size:16px;font-weight:700;margin:8px 0 2px">INDIVIDUAL GRADE REPORT — ' + selectedTerm.replace('_',' ') + '</div>' +
       '</div>' +
-      '<table style="margin-bottom:8px"><tr><td style="text-align:left;border:none;padding:2px"><strong>Name:</strong> ' + r.name.toUpperCase() + '</td><td style="text-align:left;border:none;padding:2px"><strong>LRN:</strong> ' + lrn + '</td></tr>' +
+      '<table style="margin-bottom:8px"><tr><td style="text-align:left;border:none;padding:2px"><strong>Name:</strong> ' + learnerFormName(cls, lrn, r.name) + '</td><td style="text-align:left;border:none;padding:2px"><strong>LRN:</strong> ' + lrn + '</td></tr>' +
       '<tr><td style="text-align:left;border:none;padding:2px"><strong>Section:</strong> ' + cls + '</td><td style="text-align:left;border:none;padding:2px"><strong>Adviser:</strong> ' + teacherName + '</td></tr></table>' +
       '<table><thead><tr><th style="text-align:left">Subject</th><th>Grade</th><th>Remarks</th></tr></thead><tbody>' + rows +
       '<tr style="background:#f0f0f0"><td style="text-align:left;padding-left:8px;font-weight:700">GENERAL AVERAGE</td><td class="' + (passed ? 'passed' : 'failed') + '">' + avg + '</td><td class="' + (passed ? 'passed' : 'failed') + '">' + (typeof avg === 'number' ? (passed ? 'PASSED' : 'FAILED') : '—') + '</td></tr>' +
@@ -2669,7 +2679,7 @@ function printConsolidatedSummary() {
   var subHeaders = terms.map(function(t){ return allSubjects.map(function(s){ return '<th style="padding:4px 5px;font-size:9px;background:#f5f5f5;border:1px solid #ccc">' + s.substring(0,6) + '</th>'; }).join(''); }).join('');
 
   function buildRow(lrn, num) {
-    var name = allLrns[lrn] ? allLrns[lrn].name.toUpperCase() : lrn;
+    var name = learnerFormName(cls, lrn, allLrns[lrn] ? allLrns[lrn].name : lrn);
     var cells = terms.map(function(t) {
       var g = (termData[t][lrn] || {}).grades || {};
       return allSubjects.map(function(s){ var v=g[s]; return '<td style="padding:3px 5px;text-align:center;border:1px solid #ccc;font-size:10px">' + (v!==undefined?v:'—') + '</td>'; }).join('');
@@ -2739,7 +2749,7 @@ function printConsolidatedPerLearner() {
   var termColors = { Term_1: '#1B6FA0', Term_2: '#2D8B46', Term_3: '#B45309' };
 
   var pages = sortedLrns.map(function(lrn) {
-    var name = (allLrns[lrn]||{}).name||lrn;
+    var name = learnerFormName(cls, lrn, (allLrns[lrn]||{}).name||lrn);
     // Final Grade at General Average: lalabas lang kapag may Term 3 grades na ang learner
     var term3Done = !!((termData['Term_3'][lrn] || {}).grades && Object.keys(termData['Term_3'][lrn].grades).length);
     var rows = allSubjects.map(function(s) {
@@ -2763,7 +2773,7 @@ function printConsolidatedPerLearner() {
       '<div style="font-size:15px;font-weight:700;margin:6px 0 2px">CONSOLIDATED INDIVIDUAL GRADE REPORT</div>' +
       '</div>' +
       '<table style="margin-bottom:8px;width:100%;border-collapse:collapse">' +
-      '<tr><td style="border:none;padding:2px;font-size:12px"><strong>Name:</strong> ' + name.toUpperCase() + '</td>' +
+      '<tr><td style="border:none;padding:2px;font-size:12px"><strong>Name:</strong> ' + name + '</td>' +
       '<td style="border:none;padding:2px;font-size:12px"><strong>LRN:</strong> ' + lrn + '</td></tr>' +
       '<tr><td style="border:none;padding:2px;font-size:12px"><strong>Section:</strong> ' + cls + '</td>' +
       '<td style="border:none;padding:2px;font-size:12px"><strong>Adviser:</strong> ' + teacherName + '</td></tr></table>' +
@@ -2948,7 +2958,7 @@ function printAttendanceSummary() {
     rowNum++;
     var r = data[lrn];
     var rateClass = r.rate >= 90 ? 'passed' : 'failed';
-    return '<tr><td>' + rowNum + '</td><td style="font-size:9px">' + lrn + '</td><td style="text-align:left">' + r.name.toUpperCase() + '</td>' +
+    return '<tr><td>' + rowNum + '</td><td style="font-size:9px">' + lrn + '</td><td style="text-align:left">' + learnerFormName(cls, lrn, r.name) + '</td>' +
       '<td>' + r.present + '</td><td>' + r.absent + '</td><td>' + r.late + '</td><td>' + r.totalDays + '</td>' +
       '<td class="' + rateClass + '">' + r.rate + '%</td></tr>';
   }).join('');
