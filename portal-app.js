@@ -2364,38 +2364,100 @@ function openPrintWindow(html) {
   setTimeout(function() { win.print(); }, 500);
 }
 
-// Gawing Excel (.xlsx) ang report sa print window: header ng paaralan sa itaas, saka ang table.
-// Ang LRN ay text (hindi 1.07E+11); ang grades ay numero.
+// Gawing Excel (.xlsx) ang report sa print window, KAPAREHO ng ayos sa online:
+// logo ng DepEd at paaralan, naka-gitnang header, may border ang table, naka-wrap ang column label,
+// kulay ng MALE/FEMALE at PASSED/FAILED, at pirma sa ibaba. LRN = text; grade = numero.
+var EXCELJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+function loadExcelJS() {
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise(function(ok, bad) { var s = document.createElement('script'); s.src = EXCELJS_URL; s.onload = ok; s.onerror = function() { bad(new Error('Hindi ma-load ang Excel library. Tingnan ang internet.')); }; document.head.appendChild(s); });
+}
 function printWinToExcel(win) {
-  var doc = win.document, tables = [].slice.call(doc.querySelectorAll('table'));
+  var doc = win.document, tables = [].slice.call(doc.querySelectorAll('table')).filter(function(t) { return t.querySelector('th') || t.rows.length > 3; });
   if (!tables.length) { toast('Walang table na mada-download.', 'er'); return; }
-  sf1LoadXlsx().then(function() {
-    var wb = XLSX.utils.book_new(), used = {};
-    var pages = tables.filter(function(t) { return t.querySelector('th') || t.rows.length > 3; });
-    if (!pages.length) pages = tables;
-    pages.forEach(function(t, i) {
-      // Header: mga linya ng text bago ang table (pangalan ng paaralan, pamagat, section)
+  loadExcelJS().then(function() {
+    var wb = new ExcelJS.Workbook(), used = {};
+    var imgD = wb.addImage({base64: 'data:image/png;base64,' + DEPED_B64, extension: 'png'});
+    var imgS = wb.addImage({base64: 'data:image/png;base64,' + SCHOOL_B64, extension: 'png'});
+    var thin = {style: 'thin', color: {argb: 'FF000000'}}, B = {top: thin, left: thin, bottom: thin, right: thin};
+    tables.forEach(function(t, ti) {
+      // Header (mga linya bago ang table)
       var hdr = [], el = t.previousElementSibling;
       while (el && !hdr.length) {
         var leaves = [].slice.call(el.querySelectorAll('div')).filter(function(d) { return !d.querySelector('div'); });
-        hdr = (leaves.length ? leaves : [el]).map(function(d) { return (d.textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+        hdr = (leaves.length ? leaves : [el]).map(function(d) { return {text: (d.textContent || '').replace(/\s+/g, ' ').trim(), bold: /bold|700|600/.test(d.getAttribute('style') || '') || !!d.querySelector('b,strong')}; }).filter(function(x) { return x.text; });
         el = el.previousElementSibling;
       }
-      var ws = XLSX.utils.aoa_to_sheet(hdr.map(function(x) { return [x]; }));
-      XLSX.utils.sheet_add_dom(ws, t, {origin: 'A' + (hdr.length + 2), raw: false});
-      Object.keys(ws).forEach(function(k) {
-        var c = ws[k]; if (k[0] === '!' || !c) return;
-        if (c.t === 'n' && c.v >= 1e10) { c.t = 's'; c.v = String(Math.round(c.v)); delete c.w; }
+      // Bilang ng column
+      var ncol = 0;
+      [].forEach.call(t.rows, function(r) { var n = 0; [].forEach.call(r.cells, function(c) { n += c.colSpan || 1; }); ncol = Math.max(ncol, n); });
+      var title = (hdr.filter(function(x) { return /summary|report|record/i.test(x.text); })[0] || {}).text || ('Sheet ' + (ti + 1));
+      var nm = title.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 28); while (used[nm]) nm = nm.slice(0, 25) + ' ' + (ti + 1); used[nm] = 1;
+      var ws = wb.addWorksheet(nm, {pageSetup: {orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2}}});
+      var row = 1;
+      hdr.forEach(function(h) {
+        ws.mergeCells(row, 1, row, ncol);
+        var c = ws.getCell(row, 1); c.value = h.text; c.alignment = {horizontal: 'center', vertical: 'middle'};
+        var big = /masilungan|high school/i.test(h.text), ttl = /summary|report|record/i.test(h.text);
+        c.font = {name: 'Times New Roman', size: ttl ? 14 : big ? 13 : 11, bold: h.bold || big || ttl};
+        row++;
       });
-      ws['!cols'] = [{wch: 5}, {wch: 15}, {wch: 32}];
-      var title = (hdr.filter(function(x) { return /summary|report|record|grade/i.test(x); })[0] || ('Sheet ' + (i + 1)));
-      var nm = title.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 28) || ('Sheet ' + (i + 1));
-      while (used[nm]) nm = nm.slice(0, 25) + ' ' + (i + 1); used[nm] = 1;
-      XLSX.utils.book_append_sheet(wb, ws, nm);
+      if (hdr.length) {
+        ws.addImage(imgD, {tl: {col: Math.max(0, Math.floor(ncol / 2) - 4), row: 0.1}, ext: {width: 70, height: 70}});
+        ws.addImage(imgS, {tl: {col: Math.min(ncol - 1, Math.ceil(ncol / 2) + 3), row: 0.1}, ext: {width: 70, height: 70}});
+      }
+      row++;
+      // Table: kopyahin ang bawat cell, pati colspan
+      var nameCol = -1, lrnCol = -1, headRow = row;
+      [].forEach.call(t.rows, function(r) {
+        var col = 1, isHead = !!r.querySelector('th'), maxLines = 1;
+        [].forEach.call(r.cells, function(cell) {
+          var span = cell.colSpan || 1, txt = (cell.textContent || '').replace(/\s+/g, ' ').trim();
+          if (isHead) { if (/^name$/i.test(txt)) nameCol = col; if (/^lrn$/i.test(txt)) lrnCol = col; }
+          if (span > 1) ws.mergeCells(row, col, row, col + span - 1);
+          var c = ws.getCell(row, col);
+          var num = !isHead && col !== lrnCol && /^-?\d+(\.\d+)?$/.test(txt) && txt.length < 7;
+          c.value = num ? Number(txt) : txt;
+          c.font = {name: 'Times New Roman', size: isHead ? 10 : 11, bold: isHead};
+          var left = !isHead && (col === nameCol || span > 1);
+          c.alignment = {horizontal: left ? 'left' : 'center', vertical: 'middle', wrapText: isHead};
+          var cls = cell.className || '';
+          if (isHead) c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFF0F0F0'}};
+          if (/section-label/.test(cls)) { c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1B2A4A'}}; c.font = {name: 'Times New Roman', size: 11, bold: true, color: {argb: 'FFFFFFFF'}}; }
+          if (/passed/.test(cls)) c.font = {name: 'Times New Roman', size: 11, bold: true, color: {argb: 'FF166534'}};
+          if (/failed/.test(cls)) c.font = {name: 'Times New Roman', size: 11, bold: true, color: {argb: 'FF991B1B'}};
+          for (var k = 0; k < span; k++) ws.getCell(row, col + k).border = B;
+          if (isHead) maxLines = Math.max(maxLines, Math.ceil(txt.length / 11));
+          col += span;
+        });
+        if (isHead) ws.getRow(row).height = Math.min(90, 15 * maxLines + 6);
+        row++;
+      });
+      // Lapad ng column
+      for (var ci = 1; ci <= ncol; ci++) ws.getColumn(ci).width = ci === nameCol ? 34 : ci === lrnCol ? 15 : ci === 1 ? 5 : 12;
+      ws.views = [{state: 'frozen', ySplit: headRow, xSplit: nameCol > 0 ? nameCol : 0}];
+      // Pirma (sig-block) sa ibaba
+      var sigs = [].slice.call(doc.querySelectorAll('.sig-line'));
+      if (sigs.length && ti === tables.length - 1) {
+        row += 2;
+        var spots = [2, Math.max(4, ncol - 3)];
+        sigs.slice(0, 2).forEach(function(sg, i) {
+          var lines = sg.innerHTML.split(/<br\s*\/?>/i).map(function(x) { return x.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(); }).filter(Boolean);
+          var c0 = spots[i], c1 = Math.min(ncol, c0 + 2);
+          ws.mergeCells(row, c0, row, c1); var a = ws.getCell(row, c0); a.value = lines[0] || ''; a.font = {name: 'Times New Roman', bold: true, size: 11}; a.alignment = {horizontal: 'center'};
+          for (var k = c0; k <= c1; k++) ws.getCell(row, k).border = {top: thin};
+          ws.mergeCells(row + 1, c0, row + 1, c1); var b = ws.getCell(row + 1, c0); b.value = lines[1] || ''; b.font = {name: 'Times New Roman', size: 10}; b.alignment = {horizontal: 'center'};
+        });
+      }
     });
+    return wb.xlsx.writeBuffer();
+  }).then(function(buf) {
+    if (!buf) return;
     var fname = (doc.title || 'Report').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.xlsx';
-    XLSX.writeFile(wb, fname);
-  }).catch(function(e) { toast('Hindi ma-download: ' + (e.message || e), 'er'); });
+    var url = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click();
+    setTimeout(function() { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  }).catch(function(e) { console.error(e); toast('Hindi ma-download: ' + (e.message || e), 'er'); });
 }
 
 // Opisyal na pangalan ng guro sa mga form (SF9, print): kinukuha sa Teachers directory kung mas buo
