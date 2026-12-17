@@ -2353,10 +2353,45 @@ function clearSectionGrades() {
 
 function openPrintWindow(html) {
   var win = window.open('', '_blank');
+  // Toolbar (hindi kasama sa print): Print at I-download sa Excel
+  var bar = '<div class="no-print" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:flex-end;padding:8px 0;margin-bottom:8px;background:#fff;border-bottom:1px solid #ddd;font-family:Arial,sans-serif">' +
+    '<button onclick="window.print()" style="padding:8px 14px;border:1px solid #1B2A4A;background:#1B2A4A;color:#fff;border-radius:6px;font-size:13px;cursor:pointer">&#128424; Print / Save as PDF</button>' +
+    '<button onclick="opener&&opener.printWinToExcel?opener.printWinToExcel(window):alert(\'Buksan ulit mula sa portal para ma-download.\')" style="padding:8px 14px;border:1px solid #166534;background:#e8f5ec;color:#166534;border-radius:6px;font-size:13px;cursor:pointer">&#11015; I-download (Excel)</button></div>';
+  html = html.replace(/<body([^>]*)>/i, '<body$1>' + bar);
   win.document.write(html);
   win.document.close();
   win.focus();
   setTimeout(function() { win.print(); }, 500);
+}
+
+// Gawing Excel (.xlsx) ang report sa print window: header ng paaralan sa itaas, saka ang table.
+// Ang LRN ay text (hindi 1.07E+11); ang grades ay numero.
+function printWinToExcel(win) {
+  var doc = win.document, tables = [].slice.call(doc.querySelectorAll('table'));
+  if (!tables.length) { toast('Walang table na mada-download.', 'er'); return; }
+  sf1LoadXlsx().then(function() {
+    var wb = XLSX.utils.book_new(), used = {};
+    var pages = tables.filter(function(t) { return t.querySelector('th') || t.rows.length > 3; });
+    if (!pages.length) pages = tables;
+    pages.forEach(function(t, i) {
+      // Header: mga linya ng text bago ang table (pangalan ng paaralan, pamagat, section)
+      var hdr = [], el = t.previousElementSibling;
+      while (el && !hdr.length) { if (el.innerText && el.innerText.trim()) hdr = el.innerText.split('\n').map(function(x) { return x.trim(); }).filter(Boolean); el = el.previousElementSibling; }
+      var ws = XLSX.utils.aoa_to_sheet(hdr.map(function(x) { return [x]; }));
+      XLSX.utils.sheet_add_dom(ws, t, {origin: 'A' + (hdr.length + 2), raw: false});
+      Object.keys(ws).forEach(function(k) {
+        var c = ws[k]; if (k[0] === '!' || !c) return;
+        if (c.t === 'n' && c.v >= 1e10) { c.t = 's'; c.v = String(Math.round(c.v)); delete c.w; }
+      });
+      ws['!cols'] = [{wch: 5}, {wch: 15}, {wch: 32}];
+      var title = (hdr.filter(function(x) { return /summary|report|record|grade/i.test(x); })[0] || ('Sheet ' + (i + 1)));
+      var nm = title.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 28) || ('Sheet ' + (i + 1));
+      while (used[nm]) nm = nm.slice(0, 25) + ' ' + (i + 1); used[nm] = 1;
+      XLSX.utils.book_append_sheet(wb, ws, nm);
+    });
+    var fname = (doc.title || 'Report').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.xlsx';
+    XLSX.writeFile(wb, fname);
+  }).catch(function(e) { toast('Hindi ma-download: ' + (e.message || e), 'er'); });
 }
 
 // Opisyal na pangalan ng guro sa mga form (SF9, print): kinukuha sa Teachers directory kung mas buo
