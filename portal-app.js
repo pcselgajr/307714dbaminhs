@@ -1148,10 +1148,28 @@ function openGradeEditModal(lrn) {
     '<div style="display:flex;gap:10px">' +
     '<button onclick="saveGradeEdit()" style="flex:1;padding:11px;background:#E85D1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">&#128190; Save Grades</button>' +
     '<button onclick="closeGradeEditModal()" style="flex:1;padding:11px;background:#F0F2F8;color:#1B2A4A;border:1px solid #D0D4E8;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Cancel</button>' +
-    '</div>';
+    '</div>' +
+    (data[lrn] ? '<button onclick="removeGradeRow()" style="width:100%;margin-top:10px;padding:9px;background:#fff;color:#b91c1c;border:1px dashed #fca5a5;border-radius:8px;font-size:12.5px;cursor:pointer">&#128465; Alisin ang learner na ito sa grade sheet ng ' + term.replace('_', ' ') + ' (LRN ' + lrn + ')</button>' : '');
 
   document.getElementById('gradeEditModalContent').innerHTML = content;
   modal.style.display = 'flex';
+}
+
+// Alisin ang buong row ng isang LRN sa grade sheet ng napiling term (hal. doble o maling LRN).
+function removeGradeRow() {
+  var modal = document.getElementById('gradeEditModal');
+  var lrn = modal.dataset.lrn;
+  var cls = document.getElementById('gradeClass').value;
+  var term = getSelectedTerm();
+  if (blockIfGradesLocked(cls, term)) return;
+  var key = getGradeKey(cls, term);
+  var rec = (loadData(key, {}) || {})[lrn] || {};
+  var n = Object.keys(rec.grades || {}).length;
+  if (!confirm('Alisin sa grade sheet ng ' + term.replace('_', ' ') + ' ang:\n\n' + (rec.name || lrn) + '\nLRN ' + lrn + ' (' + n + ' subject)\n\nAng row lang na ito ang mabubura. Hindi gagalawin ang ibang learner at ang ibang term.\nHindi na ito maibabalik.')) return;
+  atomicUpdate(key, {}, function(cur) { if (cur) delete cur[lrn]; return cur; }).then(function() {
+    closeGradeEditModal(); updateGradeView();
+    toast('Naalis sa grade sheet ng ' + term.replace('_', ' ') + ': LRN ' + lrn, 'su');
+  }).catch(function(e) { toast('Hindi naalis: ' + (e.code || e.message), 'er'); });
 }
 
 function saveGradeEdit() {
