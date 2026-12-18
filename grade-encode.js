@@ -61,7 +61,9 @@ function renderGradeEncode() {
   var term = document.getElementById('geTerm').value;
   if (!cls || !subject) { body.innerHTML = ''; return; }
   if (!geTermOffered(cls, subject, term)) {
-    body.innerHTML = '<div style="padding:18px;text-align:center;color:var(--g5);background:#F8FAFC;border-radius:10px">Hindi offered ang <strong>' + geEsc(subject) + '</strong> sa ' + term.replace('_', ' ') + ' ng ' + geEsc(cls) + ' (ayon sa Settings).</div>';
+    body.innerHTML = '<div style="padding:18px;text-align:center;color:var(--g5);background:#F8FAFC;border-radius:10px">Hindi offered ang <strong>' + geEsc(subject) + '</strong> sa ' + term.replace('_', ' ') + ' ng ' + geEsc(cls) + ' (ayon sa Settings).' +
+      (geTermOffered(cls, subject, 'Term_1') || geTermOffered(cls, subject, 'Term_2') || geTermOffered(cls, subject, 'Term_3') ? '' :
+       '<br><span style="font-size:12.5px">Wala ang <b>' + geEsc(subject) + '</b> sa listahan ng subject ng section na ito. Baka iba na ang pangalan nito sa Settings (hal. <i>' + geEsc((getSubjectsForSection(cls, (loadData('settings', DEFAULT_SETTINGS) || {}).sections || DEFAULT_SECTIONS, term) || []).slice(0, 4).join(', ')) + '</i>). Hilingin sa admin na ayusin ang Subject Load mo.</span>') + '</div>';
     return;
   }
   var key = getGradeKey(cls, term), data = loadData(key, {}) || {};

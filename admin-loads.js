@@ -29,7 +29,8 @@ function renderSubjectLoads() {
     var items = byT[eid].sort(function(a, b) { return (a.section + a.subject).localeCompare(b.section + b.subject); });
     return '<tr><td style="white-space:nowrap"><strong>' + slEsc(items[0].name) + '</strong><div style="font-size:11px;color:var(--g5)">' + slEsc(eid) + '</div></td><td>' +
       items.map(function(l) {
-        return '<span style="display:inline-flex;align-items:center;gap:6px;background:#EEF2FF;border-radius:14px;padding:3px 4px 3px 10px;margin:2px;font-size:12px">' + slEsc(l.section) + ' &middot; ' + slEsc(l.subject) +
+        var stale = slSubjects(l.section).indexOf(l.subject) < 0;
+        return '<span' + (stale ? ' title="Wala na ang subject na ito sa Settings ng section. Alisin at piliin ang bagong pangalan ng subject."' : '') + ' style="display:inline-flex;align-items:center;gap:6px;background:' + (stale ? '#FEF2F2;color:#B91C1C;border:1px dashed #FCA5A5' : '#EEF2FF') + ';border-radius:14px;padding:3px 4px 3px 10px;margin:2px;font-size:12px">' + (stale ? '&#9888;&#65039; ' : '') + slEsc(l.section) + ' &middot; ' + slEsc(l.subject) + (stale ? ' (wala na sa Settings)' : '') +
           '<button title="Alisin" onclick="removeSubjectLoad(\'' + slEsc(l.eid) + '\',\'' + slEsc(l.section).replace(/'/g, "\\'") + '\',\'' + slEsc(l.subject).replace(/'/g, "\\'") + '\')" style="border:none;background:#fff;border-radius:50%;width:18px;height:18px;cursor:pointer;color:#B91C1C;font-size:11px;line-height:1">&#10005;</button></span>';
       }).join('') + '</td></tr>';
   }).join('');
