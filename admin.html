@@ -60,6 +60,27 @@ body{font-family:var(--fb);color:var(--g9);background:var(--g1);min-height:100vh
 .sb-urgent{display:flex;flex-direction:column;gap:3px}
 .sb-urgent .sb-count{background:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.18)}
 .sb-sec.sb-act{color:#fca5a5}
+.sb-sec.sb-tog{cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}
+.sb-sec.sb-tog:hover{color:rgba(255,255,255,.5)}
+.sb-sec.sb-tog::after{content:'\25BE';font-size:11px;letter-spacing:0;transition:transform .2s}
+.sb-sec.sb-tog.closed::after{transform:rotate(-90deg)}
+.sl.sb-hide{display:none!important}
+.sb-mini-btn{margin-left:auto;background:rgba(255,255,255,.08);border:none;color:rgba(255,255,255,.7);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;flex:none}
+.sb-mini-btn:hover{background:rgba(255,255,255,.16);color:#fff}
+@media(min-width:901px){
+body.sb-mini .sb{width:76px}body.sb-mini .main{margin-left:76px}
+body.sb-mini .sb-t,body.sb-mini .sb-st,body.sb-mini .sb-un,body.sb-mini .sb-ur{display:none}
+body.sb-mini .sb-brand{flex-direction:column;gap:8px}body.sb-mini .sb-h{padding:14px 8px}
+body.sb-mini .sb-mini-btn{margin:0}
+body.sb-mini .sb-sec{font-size:0;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.08);margin:6px 8px 0}
+body.sb-mini .sb-sec::after{display:none}
+body.sb-mini .sl{font-size:0;justify-content:center;padding:10px 0;gap:0}
+body.sb-mini .sl.sb-hide{display:flex!important}
+body.sb-mini .sl .i{width:26px;height:26px}body.sb-mini .sl .i img.i3d{width:24px;height:24px}
+body.sb-mini .sb-count{position:absolute;top:4px;right:10px;font-size:9px;padding:1px 5px}
+body.sb-mini .sb-user{justify-content:center;padding:8px 0}
+.sb,.main{transition:width .25s,margin-left .25s,transform .3s}
+}
 .sb-count{margin-left:auto;background:var(--o);color:var(--w);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700}
 .sb-ft{padding:14px 10px;border-top:1px solid rgba(255,255,255,.08)}
 .sb-user{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rs);background:rgba(255,255,255,.04)}
@@ -163,7 +184,7 @@ tr:hover td{background:var(--cr)}
 <!-- APP -->
 <div class="app" id="app">
 <aside class="sb" id="sidebar">
-<div class="sb-h"><div class="sb-brand"><img src="school-logo.png" alt=""><div><div class="sb-t">DBAMINHS</div><div class="sb-st">Admin Panel</div></div></div></div>
+<div class="sb-h"><div class="sb-brand"><img src="school-logo.png" alt=""><div><div class="sb-t">DBAMINHS</div><div class="sb-st">Admin Panel</div></div><button class="sb-mini-btn no3d" id="sbMiniBtn" title="Paliitin ang sidebar" onclick="sbToggleMini()">&#10094;</button></div></div>
 <nav class="sb-nav">
 <div class="sb-sec">Main</div>
 <button class="sl act" onclick="go('dash',this)"><span class="i">&#128202;</span> Dashboard</button>
@@ -195,6 +216,26 @@ tr:hover td{background:var(--cr)}
 <button class="sl" onclick="go('admins',this)"><span class="i">&#128737;</span> Admin Accounts</button>
 <button class="sl" onclick="go('backup',this)"><span class="i">&#128190;</span> Backup &amp; Restore</button>
 </nav>
+<script>
+// Itiklop ang mga grupo, at paliitin ang sidebar (icon lang). Naaalala ng browser.
+(function(){
+  function get(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  var closed=get('sbClosed',[]);
+  [].forEach.call(document.querySelectorAll('.sb-nav .sb-sec'),function(h){
+    var name=h.textContent.trim(); if(/^(main|kailangang aksyunan)$/i.test(name)) return;
+    h.classList.add('sb-tog'); h.title='Itiklop / buksan';
+    function items(){var out=[],n=h.nextElementSibling;while(n&&!n.classList.contains('sb-sec')){if(n.classList.contains('sl'))out.push(n);n=n.nextElementSibling;}return out;}
+    function apply(c){h.classList.toggle('closed',c);items().forEach(function(b){b.classList.toggle('sb-hide',c);});}
+    apply(closed.indexOf(name)>-1);
+    h.addEventListener('click',function(){var c=!h.classList.contains('closed');apply(c);closed=closed.filter(function(x){return x!==name;});if(c)closed.push(name);put('sbClosed',closed);});
+  });
+  // tooltip para sa icon-only mode
+  [].forEach.call(document.querySelectorAll('.sb-nav .sl'),function(b){if(!b.title)b.title=b.textContent.replace(/\s+/g,' ').replace(/\s*\d+\s*$/,'').trim();});
+  window.sbToggleMini=function(){var on=!document.body.classList.contains('sb-mini');document.body.classList.toggle('sb-mini',on);put('sbMini',on);var b=document.getElementById('sbMiniBtn');if(b){b.innerHTML=on?'&#10095;':'&#10094;';b.title=on?'Palakihin ang sidebar':'Paliitin ang sidebar';}};
+  if(get('sbMini',false)){window.sbToggleMini();}
+})();
+</script>
 <script>
 // Itago ang badge kapag 0; ipakita lang kapag may bago
 (function(){function upd(el){var v=(el.textContent||'').trim();el.classList.toggle('zero',v===''||v==='0');}
