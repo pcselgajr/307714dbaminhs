@@ -157,6 +157,7 @@ function openECR() {
     '<button onclick="ecrPrint()" style="padding:9px 14px;background:#fff;color:#1B2A4A;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;cursor:pointer">&#128424; Print</button>' +
     '<button onclick="ecrDownload()" style="padding:9px 14px;background:#e8f5ec;color:#166534;border:1px solid #a5d6b7;border-radius:8px;font-size:13px;cursor:pointer">&#11015; I-download (Excel)</button>' +
     (_ecr.lock ? '<span style="color:#b91c1c;font-size:12.5px;font-weight:600">&#128274; Naka-lock ang ' + term.replace('_', ' ') + ' (read-only)</span>' :
+      '<button onclick="openECRUpload()" style="padding:9px 14px;background:#FFF7E6;color:#92400E;border:1px solid #FCD34D;border-radius:8px;font-size:13px;cursor:pointer">&#128229; Upload ECR (Excel)</button>' +
       '<button onclick="ecrSave()" style="padding:9px 14px;background:#E8F0FE;color:#1B2A4A;border:1px solid #C5CAE9;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128190; I-save</button>' +
       '<button onclick="ecrPost()" style="padding:9px 14px;background:#6B21A8;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128228; I-post ang Term Grades</button>') +
     '</div></div>';
