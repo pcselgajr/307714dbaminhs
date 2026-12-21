@@ -64,7 +64,7 @@ body{font-family:var(--fb);color:var(--g9);background:var(--g1);min-height:100vh
 .sb-sec.sb-tog:hover{color:rgba(255,255,255,.5)}
 .sb-sec.sb-tog::after{content:'\25BE';font-size:11px;letter-spacing:0;transition:transform .2s}
 .sb-sec.sb-tog.closed::after{transform:rotate(-90deg)}
-.sl.sb-hide{display:none!important}
+body:not(.sb-mini) .sl.sb-hide{display:none!important}
 .sb-mini-btn{margin-left:auto;background:rgba(255,255,255,.08);border:none;color:rgba(255,255,255,.7);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;flex:none}
 .sb-mini-btn:hover{background:rgba(255,255,255,.16);color:#fff}
 @media(min-width:901px){
@@ -75,7 +75,6 @@ body.sb-mini .sb-mini-btn{margin:0}
 body.sb-mini .sb-sec{font-size:0;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.08);margin:6px 8px 0}
 body.sb-mini .sb-sec::after{display:none}
 body.sb-mini .sl{font-size:0;justify-content:center;padding:10px 0;gap:0}
-body.sb-mini .sl.sb-hide{display:flex!important}
 body.sb-mini .sl .i{width:26px;height:26px}body.sb-mini .sl .i img.i3d{width:24px;height:24px}
 body.sb-mini .sb-count{position:absolute;top:4px;right:10px;font-size:9px;padding:1px 5px}
 body.sb-mini .sb-user{justify-content:center;padding:8px 0}
