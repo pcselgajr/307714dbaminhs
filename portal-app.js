@@ -2411,7 +2411,7 @@ function printWinToExcel(win) {
       [].forEach.call(t.rows, function(r) { var n = 0; [].forEach.call(r.cells, function(c) { n += c.colSpan || 1; }); ncol = Math.max(ncol, n); });
       var title = (hdr.filter(function(x) { return /summary|report|record/i.test(x.text); })[0] || {}).text || ('Sheet ' + (ti + 1));
       var nm = title.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 28); while (used[nm]) nm = nm.slice(0, 25) + ' ' + (ti + 1); used[nm] = 1;
-      var ws = wb.addWorksheet(nm, {pageSetup: {orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2}}});
+      var ws = wb.addWorksheet(nm, {pageSetup: {orientation: (doc.body && doc.body.getAttribute('data-orient')) || (ncol <= 8 ? 'portrait' : 'landscape'), paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2}}});
       var row = 1;
       hdr.forEach(function(h) {
         ws.mergeCells(row, 1, row, ncol);
