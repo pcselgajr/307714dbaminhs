@@ -185,7 +185,7 @@ function ecrRenderCtl() {
 function ecrSetType(t) { _ecr.doc.type = t; if (t === 'custom' && !_ecr.doc.w) _ecr.doc.w = {ww: 20, pt: 50, ex: 30}; ecrEnsure(_ecr.doc); _ecr.dirty = true; ecrRenderCtl(); ecrRender(); }
 function ecrSetW(k, v) { _ecr.doc.w = _ecr.doc.w || {}; _ecr.doc.w[k] = Math.max(0, Math.min(100, +v || 0)); _ecr.dirty = true; ecrRenderCtl(); ecrRender(); }
 function ecrCols(k, delta) {
-  var h = _ecr.doc.hps[k], max = 10;
+  var h = _ecr.doc.hps[k], max = 20;
   if (delta > 0) { if (h.length >= max) { toast('Hanggang ' + max + ' lang.', 'er'); return; } h.push(null); }
   else {
     if (h.length <= 1) return;
