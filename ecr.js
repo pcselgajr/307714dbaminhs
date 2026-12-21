@@ -316,7 +316,7 @@ function ecrClear() {
   var withHps = confirm('Burahin ang LAHAT ng score sa class record na ito?\n\n' + _ecr.subject + ' · ' + _ecr.cls + ' · ' + _ecr.term.replace('_', ' ') +
     '\n\nOK = burahin ang mga score AT ang HPS\nCancel = huwag ituloy');
   if (!withHps) return;
-  if (!confirm('Sigurado ka ba? Hindi na ito maibabalik pagka-save.\n\nPaalala: ang mga Term Grade na NA-POST na ay hindi mabubura dito.')) return;
+  if (!confirm('Sigurado ka ba? Hindi na ito maibabalik pagka-save.')) return;
   var cls = _ecr.cls, subject = _ecr.subject, term = _ecr.term, gkey = getGradeKey(cls, term);
   var sheet = loadData(gkey, {}) || {}, posted = Object.keys(sheet).filter(function(l) { return sheet[l] && sheet[l].grades && sheet[l].grades[subject] !== undefined && sheet[l].grades[subject] !== ''; }).length;
   var alsoPosted = posted > 0 && confirm('Burahin din ang na-post na Term Grades ng ' + subject + ' sa grade sheet (' + posted + ' learner, ' + term.replace('_', ' ') + ')?\n\n' +
