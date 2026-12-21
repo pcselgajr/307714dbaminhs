@@ -118,8 +118,9 @@ function openECR() {
   var key = ecrKey(cls, subject, term), saved = loadData(key, null);
   var doc = saved && saved.hps ? JSON.parse(JSON.stringify(saved)) : {
     section: cls, subject: subject, term: term, type: ecrGuessType(cls, subject),
-    hps: {ww: [null, null, null], pt: [null, null], st1: null, st2: null, te: null}, scores: {}};
+    hps: {ww: [null, null, null, null, null], pt: [null, null, null, null, null], st1: null, st2: null, te: null}, scores: {}};
   doc.scores = doc.scores || {};
+  ['ww', 'pt'].forEach(function(k) { doc.hps[k] = doc.hps[k] || []; while (doc.hps[k].length < 5) doc.hps[k].push(null); });
   _ecr = {cls: cls, subject: subject, term: term, key: key, doc: doc, dirty: false, lock: typeof getGradeLock === 'function' && !!getGradeLock(cls, term), learners: ecrLearners(cls)};
   var old = document.getElementById('ecrOv'); if (old) old.remove();
   var ov = document.createElement('div'); ov.id = 'ecrOv';
