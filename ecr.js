@@ -154,7 +154,8 @@ function openECR() {
     '<div id="ecrWrap" style="flex:1;overflow:auto"></div>' +
     '<div style="padding:10px 16px;border-top:1px solid #E5E7EB;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
     '<span id="ecrStat" style="font-size:12.5px;color:#475569;flex:1"></span>' +
-    '<button onclick="ecrPrint()" style="padding:9px 14px;background:#fff;color:#1B2A4A;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;cursor:pointer">&#128424; Print / Excel</button>' +
+    '<button onclick="ecrPrint()" style="padding:9px 14px;background:#fff;color:#1B2A4A;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;cursor:pointer">&#128424; Print</button>' +
+    '<button onclick="ecrDownload()" style="padding:9px 14px;background:#e8f5ec;color:#166534;border:1px solid #a5d6b7;border-radius:8px;font-size:13px;cursor:pointer">&#11015; I-download (Excel)</button>' +
     (_ecr.lock ? '<span style="color:#b91c1c;font-size:12.5px;font-weight:600">&#128274; Naka-lock ang ' + term.replace('_', ' ') + ' (read-only)</span>' :
       '<button onclick="ecrSave()" style="padding:9px 14px;background:#E8F0FE;color:#1B2A4A;border:1px solid #C5CAE9;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128190; I-save</button>' +
       '<button onclick="ecrPost()" style="padding:9px 14px;background:#6B21A8;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128228; I-post ang Term Grades</button>') +
@@ -357,11 +358,12 @@ function ecrPost() {
   }).then(function() {
     toast('Na-post ang ' + list.length + ' Term Grade sa ' + subject + '.', 'su');
     try { renderGradeEncode(); } catch (e) {}
+    if (_ecr && confirm('Na-post na ang Term Grades.\n\nI-download ang kopya mo ng class record (Excel)?')) ecrDownload();
   }).catch(function(e) { if (e) toast('Hindi na-post: ' + (e.code || e.message || e), 'er'); });
 }
 
 // ---------- Print / Excel ----------
-function ecrPrint() {
+function ecrBuildHtml() {
   var d = _ecr.doc, sp = ecrSpec(d);
   var th = function(t, cs, rs) { return '<th' + (cs ? ' colspan="' + cs + '"' : '') + (rs ? ' rowspan="' + rs + '"' : '') + '>' + t + '</th>'; };
   var grps = [], gspan = {};
@@ -391,5 +393,20 @@ function ecrPrint() {
     '<table><thead>' + h1 + h2 + h3 + '</thead><tbody>' + hps + body + '</tbody></table>' +
     '<p style="font-size:11px;margin:6px 0">' + ecrEsc((ECR_TYPES[d.type] || {}).label || '') + ' · ' + (ecrZeroBased() ? 'Zero-based grading' : 'Adjusted Transmutation Table (DO 15, s. 2026)') + '</p>' +
     '<div class="sig-block"><div class="sig-line">' + ecrEsc(((curUser && (typeof officialTeacherName === 'function' ? officialTeacherName() : curUser.fname + ' ' + curUser.lname)) || '')) + '<br>Subject Teacher</div><div class="sig-line">___________________<br>School Head</div></div></body></html>';
-  openPrintWindow(html);
+  return html;
+}
+function ecrPrint() { openPrintWindow(ecrBuildHtml()); }
+
+// Direktang i-download ang class record bilang Excel (kopya ng guro), parehong ayos ng print
+function ecrDownload() {
+  if (!_ecr) return;
+  var html = ecrBuildHtml();
+  var ifr = document.createElement('iframe');
+  ifr.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:800px;border:0';
+  document.body.appendChild(ifr);
+  var w = ifr.contentWindow; w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(function() {
+    try { printWinToExcel(w); } catch (e) { toast('Hindi ma-download: ' + e.message, 'er'); }
+    setTimeout(function() { ifr.remove(); }, 8000);
+  }, 300);
 }
