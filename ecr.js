@@ -238,7 +238,7 @@ function ecrOnInput(e) {
   var el = e.target; if (!el.classList || !(el.classList.contains('ecrS') || el.classList.contains('ecrH'))) return;
   el.style.background = '';
   if (!ecrSetVal(el, el.value)) return;
-  if (el.classList.contains('ecrH')) ecrRecalcAll(); else ecrRecalcRow(el.closest('tr'));
+  ecrRecalcAll();
 }
 function ecrInputsGrid() {
   return [].map.call(document.querySelectorAll('#ecrTbl tbody tr'), function(tr) { return [].slice.call(tr.querySelectorAll('input.ecrS, input.ecrH')); }).filter(function(r) { return r.length; });
@@ -265,7 +265,7 @@ function ecrOnKey(e) {
 function ecrFmt(x, d) { return x === null || x === undefined ? '' : ecrR(x, d === undefined ? 2 : d); }
 function ecrRecalcRow(tr) {
   var lrn = tr.getAttribute('data-lrn'), r = ecrCompute(_ecr.doc, lrn), h = _ecr.doc.hps, s = _ecr.doc.scores[lrn] || {};
-  var set = function(o, v) { var c = tr.querySelector('[data-o="' + o + '"]'); if (c) c.textContent = v; };
+  var set = function(o, v) { var c = tr.querySelector('[data-o="' + o + '"]'); if (c) c.textContent = r.any ? v : ''; };
   set('wwt', r.ww ? ecrFmt(r.ww.tot) : ''); set('wwps', r.ww ? ecrFmt(r.ww.ps) : ''); set('wwws', r.wsww !== undefined ? ecrFmt(r.wsww) : '');
   set('ptt', r.pt ? ecrFmt(r.pt.tot) : ''); set('ptps', r.pt ? ecrFmt(r.pt.ps) : ''); set('ptws', r.wspt !== undefined ? ecrFmt(r.wspt) : '');
   set('exps', r.ex ? ecrFmt(r.ex.ps) : ''); set('exws', r.wsex !== undefined ? ecrFmt(r.wsex) : '');
