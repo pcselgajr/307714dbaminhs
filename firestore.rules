@@ -34,7 +34,7 @@ service cloud.firestore {
     function isStaffKey(key) {
       return key in ['scheduleMeta', 'quizzes', 'announcements', 'assignments',
                      'gradeRelease', 'gradeStudentRelease', 'gradeLock', 'adviserResets']
-        || key.matches('(attendance|schedule|gradeReq|masterlist)_.*');
+        || key.matches('(attendance|schedule|gradeReq|masterlist|cr)_.*');
     }
     // Grade sheet: hindi na mababago ng teacher kapag naka-lock (locks/{section_term})
     function lockRef(key) { return /databases/$(database)/documents/locks/$(key.replace('^grades_', '')); }
@@ -44,7 +44,7 @@ service cloud.firestore {
 
     match /portal_data/{key} {
       // masterlist_<section> (SF1 ng adviser): staff at admin lang ang makakabasa
-      allow read: if (isPublicRead(key) || hasRole()) && (!key.matches('masterlist_.*') || isStaff() || isAdminViewer());
+      allow read: if (isPublicRead(key) || hasRole()) && (!key.matches('(masterlist|cr)_.*') || isStaff() || isAdminViewer());
       allow write: if (isSuper())
                    || (isAdmin() && !(key in ['settings', 'admin_accounts', 'admin_auth']))
                    || isPublicWrite(key)

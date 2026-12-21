@@ -85,6 +85,9 @@ function renderGradeEncode() {
     (lock ? '<div style="background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:10px">&#128274; Naka-lock na ang grades ng ' + geEsc(cls) + ' (' + term.replace('_', ' ') + '). Para magbago, gumawa ng Grade Request sa adviser.</div>' : '') +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px"><span>' + geEsc(cls) + ' &middot; <strong>' + geEsc(subject) + '</strong> &middot; ' + term.replace('_', ' ') + '</span>' +
     '<span id="geCount" style="font-weight:600">' + done + ' / ' + learners.length + ' may grade</span></div>' +
+    (typeof openECR === 'function' ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#4C1D95">' +
+      '<span style="flex:1;min-width:220px"><b>Bago:</b> i-type ang raw scores (WW, PT, ST1, ST2, TE) at kusang kukuwentahin ang Term Grade ayon sa DO 15, s. 2026.</span>' +
+      '<button class="btn btn-sm" onclick="openECR()" style="background:#6B21A8;color:#fff;border:none">&#128210; Buksan ang e-Class Record</button></div>' : '') +
     (learners.length ? '<div style="max-height:56vh;overflow:auto;border:1px solid #E2E8F0;border-radius:10px"><table class="tbl" id="geTable" style="width:100%"><tbody>' + rows + '</tbody></table></div>'
       : '<div style="padding:18px;text-align:center;color:var(--g5)">Walang learner sa section na ito.</div>') +
     (lock || !learners.length ? '' : '<div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-p" id="geSave" onclick="saveGradeEncode()" style="flex:1">&#128190; I-save ang grades</button></div>');

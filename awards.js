@@ -182,7 +182,7 @@ function awPrint() {
   var r = awBuild(true);
   var note = _aw.prov ? '<div style="font-size:11px;color:#92400E;margin:4px 0 8px">Pansamantala: batay sa mga term na may grade na.</div>' : '';
   var html = '<!DOCTYPE html><html><head><title>' + awEsc(r.title.replace(/<[^>]+>/g, '')) + ' - ' + awEsc(_aw.cls) + '</title>' + getPrintStyles() + '<style>@page{size:portrait}</style></head><body data-orient="portrait">' +
-    getPrintHeader(r.title, r.batch ? ('Grade ' + awGradeLevel(_aw.cls)) : _aw.cls) + note + r.html +
+    getPrintHeader(r.title, r.batch ? ('Grade ' + awGradeLevel(_aw.cls)) : _aw.cls) + r.html + note +
     '<div class="sig-block" style="margin-top:40px"><div class="sig-line">___________________<br>Awards Committee Chairperson</div><div class="sig-line">___________________<br>School Head</div></div>' +
     '</body></html>';
   openPrintWindow(html);
