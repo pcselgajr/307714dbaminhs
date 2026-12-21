@@ -52,7 +52,13 @@ body{font-family:var(--fb);color:var(--g9);background:var(--g1);min-height:100vh
 .sb-sec{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,.22);padding:18px 14px 6px;font-weight:700}
 .sl{display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:var(--rs);color:rgba(255,255,255,.55);font-size:13.5px;font-weight:500;transition:all .2s;cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:var(--fb)}
 .sl:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}.sl.act{background:rgba(232,93,26,.18);color:var(--o)}
-.sl .i{width:18px;text-align:center;font-size:15px}
+.sl .i{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.sl .i img.i3d{width:22px;height:22px;margin:0;vertical-align:0}
+.sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.sl.act{background:rgba(232,93,26,.16);color:#ffb38a}.sl.act::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--o)}
+.sb-count.zero{display:none}
+.sb-urgent .sb-count{background:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+.sb-sec.sb-act{color:#fca5a5}
 .sb-count{margin-left:auto;background:var(--o);color:var(--w);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700}
 .sb-ft{padding:14px 10px;border-top:1px solid rgba(255,255,255,.08)}
 .sb-user{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rs);background:rgba(255,255,255,.04)}
@@ -160,21 +166,24 @@ tr:hover td{background:var(--cr)}
 <nav class="sb-nav">
 <div class="sb-sec">Main</div>
 <button class="sl act" onclick="go('dash',this)"><span class="i">&#128202;</span> Dashboard</button>
+<div class="sb-sec sb-act">Kailangang Aksyunan</div>
+<div class="sb-urgent">
+<button class="sl" onclick="go('pending',this)"><span class="i">&#128203;</span> Pending Signups <span class="sb-count" id="pendCount">0</span></button>
+<button class="sl" onclick="go('pwreset',this)"><span class="i">&#128273;</span> Password Resets <span class="sb-count" id="pwResetCount">0</span></button>
+<button class="sl" onclick="go('enrollments',this)"><span class="i">&#128221;</span> Online Enrollments <span class="sb-count" id="enrollCount">0</span></button>
+<button class="sl" onclick="go('gradelock',this)"><span class="i">&#128274;</span> Grade Lock <span class="sb-count" id="gradeLockCount">0</span></button>
+</div>
+<div class="sb-sec">Content</div>
 <button class="sl" onclick="go('news',this)"><span class="i">&#128240;</span> News &amp; Announcements</button>
 <button class="sl" onclick="go('events',this)"><span class="i">&#128197;</span> Events &amp; Calendar</button>
 <div class="sb-sec">People</div>
 <button class="sl" onclick="go('students',this)"><span class="i">&#127891;</span> Students</button>
 <button class="sl" onclick="go('teachers',this)"><span class="i">&#128104;&#8205;&#127979;</span> Teachers &amp; Staff</button>
-<button class="sl" onclick="go('parents',this)"><span class="i">&#128106;</span> Parents <span class="sb-count" id="parentCount">0</span></button>
-<button class="sl" onclick="go('pending',this)"><span class="i">&#128203;</span> Pending Signups <span class="sb-count" id="pendCount">0</span></button>
-<button class="sl" onclick="go('gradelock',this)"><span class="i">&#128274;</span> Grade Lock <span class="sb-count" id="gradeLockCount">0</span></button>
-<button class="sl" onclick="go('enrollments',this)"><span class="i">&#128221;</span> Online Enrollments <span class="sb-count" id="enrollCount">0</span></button>
-<button class="sl" onclick="go('pwreset',this)"><span class="i">&#128273;</span> Password Reset Requests <span class="sb-count" id="pwResetCount">0</span></button>
-<button class="sl" onclick="go('backup',this)"><span class="i">&#128190;</span> Backup &amp; Restore</button>
-<div class="sb-sec">System</div>
+<button class="sl" onclick="go('parents',this)"><span class="i">&#128101;</span> Parents <span class="sb-count" id="parentCount">0</span></button>
+<div class="sb-sec">Resources</div>
 <button class="sl" onclick="go('resources',this)"><span class="i">&#128194;</span> Teacher Resources</button>
 <button class="sl" onclick="go('elibrary',this)"><span class="i">&#128218;</span> E-Library <span class="sb-count" id="elibCountBadge">0</span></button>
-<button class="sl" onclick="go('dtr',this)"><span class="i">&#128336;</span> DTR System</button>
+<button class="sl" onclick="go('dtr',this)"><span class="i">&#9200;</span> DTR System</button>
 <div class="sb-sec">Community</div>
 <button class="sl" onclick="go('gallery',this)"><span class="i">&#128248;</span> Photo Gallery</button>
 <button class="sl" onclick="go('achieve',this)"><span class="i">&#127942;</span> Achievements</button>
@@ -183,7 +192,14 @@ tr:hover td{background:var(--cr)}
 <div class="sb-sec">System</div>
 <button class="sl" onclick="go('settings',this)"><span class="i">&#9881;</span> Portal Settings</button>
 <button class="sl" onclick="go('admins',this)"><span class="i">&#128737;</span> Admin Accounts</button>
+<button class="sl" onclick="go('backup',this)"><span class="i">&#128190;</span> Backup &amp; Restore</button>
 </nav>
+<script>
+// Itago ang badge kapag 0; ipakita lang kapag may bago
+(function(){function upd(el){var v=(el.textContent||'').trim();el.classList.toggle('zero',v===''||v==='0');}
+function scan(){[].forEach.call(document.querySelectorAll('.sb-count'),upd);}
+scan();new MutationObserver(function(r){r.forEach(function(x){var t=x.target.nodeType===3?x.target.parentElement:x.target;if(t&&t.classList&&t.classList.contains('sb-count'))upd(t);});}).observe(document.querySelector('.sb-nav'),{subtree:true,childList:true,characterData:true});})();
+</script>
 <div class="sb-ft"><div class="sb-user"><div class="sb-av" id="sbAv">A</div><div><div class="sb-un" id="sbUserName">Admin</div><div class="sb-ur" id="sbUserRole">Super Admin</div></div></div></div>
 </aside>
 
@@ -618,6 +634,6 @@ console.log('INLINE FIX LOADED - News form with image upload ready!');
 <script src="admin-security.js?v=20261216d"></script>
 <script src="admin-loads.js?v=20261218b"></script>
 <script src="admin-sf1.js?v=20261216d"></script>
-<script src="icons3d.js?v=20261216b" defer></script>
+<script src="icons3d.js?v=20261221a" defer></script>
 </body>
 </html>
