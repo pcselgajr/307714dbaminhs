@@ -131,7 +131,7 @@ function awBuild(forPrint) {
 
   if (_aw.tab === 'la') {
     var title2 = 'EXCELLENCE IN A SPECIFIC LEARNING AREA';
-    var batch = awSections().filter(function(s) { return awGradeLevel(s) === gl; });
+    var batch = awSections().filter(function(s) { return awGradeLevel(s) === gl && !/\bdemo\b/i.test(s); });
     var best = {}, order = [];
     batch.forEach(function(sec) {
       awSectionData(sec, prov).forEach(function(x) {
