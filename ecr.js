@@ -10,20 +10,29 @@
 //  - Sine-save sa portal_data/cr_<section>__<subject>__<term> (staff lang ang nakakabasa).
 // =====================================================================
 
+// Bawat uri: mga "part" ng WW at PT (k = susi ng data, w = timbang %, n = default na bilang ng column) + EX.
+// GMRC / Values Education: hinati ayon sa domain (DO 15, Annex D, Table 3; ayon din sa opisyal na ECR template).
+function ecrStd(ww, pt, ex, o) { o = o || {}; o.parts = [{k: 'ww', grp: 'Written / Oral Works', label: '', w: ww, n: 5}, {k: 'pt', grp: 'Performance Tasks', label: '', w: pt, n: 5}]; o.ex = ex; return o; }
 var ECR_TYPES = {
-  core:     {label: 'English, Filipino, Math, Science, AP, GMRC/VE (Grade 4–10)', ww: 20, pt: 50, ex: 30},
-  skill:    {label: 'EPP/TLE, MAPEH (Grade 4–10)', ww: 20, pt: 60, ex: 20},
-  shs_core: {label: 'SHS Core / Academic Electives (Strengthened SHS)', ww: 20, pt: 50, ex: 30},
-  shs_asw:  {label: 'SHS Arts, Sports, Health and Wellness Electives', ww: 20, pt: 60, ex: 20},
-  shs_fld:  {label: 'SHS Field Exposure, Arts Apprenticeship, Creative Production', ww: 15, pt: 70, ex: 15, teOnly: true},
-  shs_res:  {label: 'SHS Research Electives, Design and Innovation', ww: 40, pt: 60, ex: 0},
-  shs_tp:   {label: 'SHS TechPro Electives', ww: 15, pt: 65, ex: 20},
-  shs_wi:   {label: 'SHS Work Immersion', ww: 20, pt: 80, ex: 0},
-  g12_core: {label: 'Grade 12 (DO 8): Core Subjects', ww: 25, pt: 50, ex: 25},
-  g12_acad: {label: 'Grade 12 (DO 8): Academic Track – iba pang subject', ww: 25, pt: 45, ex: 30},
-  g12_awi:  {label: 'Grade 12 (DO 8): Academic – Work Immersion / Research / Business Enterprise / Exhibit / Performance', ww: 35, pt: 40, ex: 25},
-  g12_tvl:  {label: 'Grade 12 (DO 8): TVL / Sports / Arts and Design – lahat ng subject', ww: 20, pt: 60, ex: 20},
-  custom:   {label: 'Iba (sariling weights)', ww: 20, pt: 50, ex: 30}
+  core:     ecrStd(20, 50, 30, {label: 'English, Filipino, Math, Science, AP (Grade 4–10)'}),
+  gmrc:     {label: 'GMRC / Values Education (Grade 4–10): may Cognitive, Affective, Behavioral', ex: 30, parts: [
+              {k: 'wwc', grp: 'Written / Oral Works', label: 'Cognitive', w: 10, n: 5},
+              {k: 'wwa', grp: 'Written / Oral Works', label: 'Affective', w: 10, n: 5},
+              {k: 'ptc', grp: 'Performance Tasks', label: 'Cognitive', w: 10, n: 3},
+              {k: 'pta', grp: 'Performance Tasks', label: 'Affective', w: 10, n: 3},
+              {k: 'ptb', grp: 'Performance Tasks', label: 'Behavioral', w: 30, n: 3}]},
+  skill:    ecrStd(20, 60, 20, {label: 'EPP/TLE, MAPEH (Grade 4–10)'}),
+  shs_core: ecrStd(20, 50, 30, {label: 'SHS Core / Academic Electives (Strengthened SHS)'}),
+  shs_asw:  ecrStd(20, 60, 20, {label: 'SHS Arts, Sports, Health and Wellness Electives'}),
+  shs_fld:  ecrStd(15, 70, 15, {label: 'SHS Field Exposure, Arts Apprenticeship, Creative Production', teOnly: true}),
+  shs_res:  ecrStd(40, 60, 0, {label: 'SHS Research Electives, Design and Innovation'}),
+  shs_tp:   ecrStd(15, 65, 20, {label: 'SHS TechPro Electives'}),
+  shs_wi:   ecrStd(20, 80, 0, {label: 'SHS Work Immersion'}),
+  g12_core: ecrStd(25, 50, 25, {label: 'Grade 12 (DO 8): Core Subjects'}),
+  g12_acad: ecrStd(25, 45, 30, {label: 'Grade 12 (DO 8): Academic Track – iba pang subject'}),
+  g12_awi:  ecrStd(35, 40, 25, {label: 'Grade 12 (DO 8): Academic – Work Immersion / Research / Business Enterprise / Exhibit / Performance'}),
+  g12_tvl:  ecrStd(20, 60, 20, {label: 'Grade 12 (DO 8): TVL / Sports / Arts and Design – lahat ng subject'}),
+  custom:   ecrStd(20, 50, 30, {label: 'Iba (sariling weights)'})
 };
 
 // Adjusted Transmutation Table (DO 15, Annex D, Table 4): [pinakamababang IG, TG]
@@ -40,7 +49,7 @@ function ecrR(x, d) { var p = Math.pow(10, d || 2); return Math.round(x * p) / p
 function ecrGradeLevel(cls) { var m = String(cls).match(/GRADE\s*-?\s*(\d+)/i) || String(cls).match(/\b(4|5|6|7|8|9|10|11|12)\b/); return m ? +m[1] : null; }
 function ecrGuessType(cls, subject) {
   var g = ecrGradeLevel(cls), s = String(subject);
-  if (g !== null && g <= 10) return /tle|epp|mapeh|music|arts|physical|health|livelihood/i.test(s) ? 'skill' : 'core';
+  if (g !== null && g <= 10) return /gmrc|values|\besp\b|edukasyon sa pagpapakatao|good manners/i.test(s) ? 'gmrc' : /tle|epp|mapeh|music|arts|physical|health|livelihood/i.test(s) ? 'skill' : 'core';
   if (g === 12) {
     if (/immersion|research|inquir|business enterprise|exhibit|performance/i.test(s)) return /tvl|\bict\b|\bhe\b|\bia\b|sports|arts and design/i.test(cls) ? 'g12_tvl' : 'g12_awi';
     if (/oral comm|reading and writing|komunikasyon|pagbasa|21st century|contemporary philippine arts|media and information|general math|statistics|earth and life|earth science|physical science|personal development|understanding culture|philosophy|physical education|disaster/i.test(s)) return 'g12_core';
@@ -56,46 +65,61 @@ function ecrZeroBased() {
   var sy = String((loadData('settings', DEFAULT_SETTINGS) || {}).schoolYear || '');
   var m = sy.match(/(20\d\d)\s*[-–]\s*(20\d\d)/); return m ? +m[1] >= 2027 : false;
 }
+// IG -> TG. Hindi binibilog ang IG bago hanapin (gaya ng ECR template), pero ang 70.00 mismo ay 75 ayon sa DO.
 function ecrTransmute(ig) {
-  if (ig === null) return null;
+  if (ig === null || ig === undefined) return null;
   if (ecrZeroBased()) return Math.max(60, Math.round(ig));
-  var x = ecrR(ig, 2);
+  var x = ig + 1e-9;
   for (var i = 0; i < ECR_TRANS.length; i++) if (x >= ECR_TRANS[i][0]) return ECR_TRANS[i][1];
   return 60;
 }
-function ecrWeights(doc) { var t = ECR_TYPES[doc.type] || ECR_TYPES.core; return doc.type === 'custom' && doc.w ? {ww: +doc.w.ww || 0, pt: +doc.w.pt || 0, ex: +doc.w.ex || 0, teOnly: false} : t; }
 
-// Kuwenta ng isang learner
+// Mga part ng kasalukuyang uri (para sa "custom", ginagamit ang sariling weights)
+function ecrSpec(doc) {
+  var t = ECR_TYPES[doc.type] || ECR_TYPES.core, sp = {parts: t.parts.map(function(p) { return Object.assign({}, p); }), ex: t.ex || 0, teOnly: !!t.teOnly};
+  if (doc.type === 'custom' && doc.w) { sp.parts[0].w = +doc.w.ww || 0; sp.parts[1].w = +doc.w.pt || 0; sp.ex = +doc.w.ex || 0; }
+  sp.exK = sp.ex ? (sp.teOnly ? ['te'] : ['st1', 'st2', 'te']) : [];
+  sp.grpW = {}; sp.parts.forEach(function(p) { sp.grpW[p.grp] = (sp.grpW[p.grp] || 0) + p.w; });
+  return sp;
+}
+function ecrEnsure(doc) {
+  doc.hps = doc.hps || {}; doc.scores = doc.scores || {};
+  ecrSpec(doc).parts.forEach(function(p) { if (!Array.isArray(doc.hps[p.k])) doc.hps[p.k] = []; while (doc.hps[p.k].length < p.n) doc.hps[p.k].push(null); });
+  ['st1', 'st2', 'te'].forEach(function(k) { if (doc.hps[k] === undefined) doc.hps[k] = null; });
+}
+
+// Kuwenta ng isang learner (kapareho ng opisyal na ECR template):
+//  PS ng bawat part = kabuuang score / kabuuang HPS x 100 (blangkong score = 0); walang score sa part = 0 ang ambag.
+//  EX: PS = ST1/HPS x 30 + ST2/HPS x 30 + TE/HPS x 40 (blangko = 0).  IG = kabuuan ng WS.
 function ecrCompute(doc, lrn) {
-  var w = ecrWeights(doc), h = doc.hps, s = (doc.scores || {})[lrn] || {};
-  var any = false, blanks = 0;
-  function comp(k) {
-    var tot = 0, hp = 0;
-    (h[k] || []).forEach(function(hv, i) {
+  var sp = ecrSpec(doc), h = doc.hps, s = (doc.scores || {})[lrn] || {}, any = false, blanks = 0, r = {parts: {}};
+  var ig = 0;
+  sp.parts.forEach(function(p) {
+    var tot = 0, hp = 0, has = false;
+    (h[p.k] || []).forEach(function(hv, i) {
       hv = ecrNum(hv); if (!hv) return;
-      var v = ecrNum((s[k] || [])[i]);
-      if (v === null) blanks++; else { any = true; tot += v; }
       hp += hv;
+      var v = ecrNum((s[p.k] || [])[i]);
+      if (v === null) blanks++; else { has = true; tot += v; }
     });
-    return hp ? {tot: tot, hp: hp, ps: tot / hp * 100} : null;
-  }
-  var ww = comp('ww'), pt = comp('pt'), ex = null;
-  if (w.ex) {
-    var parts = w.teOnly ? [['te', 1]] : [['st1', .3], ['st2', .3], ['te', .4]], sw = 0, acc = 0, have = false;
-    parts.forEach(function(p) {
-      var hv = ecrNum(h[p[0]]); if (!hv) return;
-      var v = ecrNum(s[p[0]]); if (v === null) blanks++; else { any = true; }
-      acc += ((v || 0) / hv * 100) * p[1]; sw += p[1]; have = true;
+    var ps = (has && hp) ? tot / hp * 100 : null, ws = ps === null ? null : ps * p.w / 100;
+    if (has) any = true;
+    r.parts[p.k] = {tot: has ? tot : null, ps: ps, ws: ws};
+    ig += ws || 0;
+  });
+  if (sp.ex) {
+    var exw = sp.teOnly ? {te: 100} : {st1: 30, st2: 30, te: 40}, eps = 0, has = false;
+    sp.exK.forEach(function(k) {
+      var hv = ecrNum(h[k]), v = ecrNum(s[k]);
+      if (hv && v === null) blanks++;
+      if (v !== null) { has = true; any = true; if (hv) eps += v / hv * exw[k]; }
     });
-    if (have) ex = {ps: acc / sw};
+    r.ex = has ? {ps: eps, ws: eps * sp.ex / 100} : null;
+    ig += r.ex ? r.ex.ws : 0;
   }
-  var r = {ww: ww, pt: pt, ex: ex, blanks: blanks, any: any};
-  var need = (w.ww ? ww : 1) && (w.pt ? pt : 1) && (w.ex ? ex : 1);
-  if (any && need) {
-    r.wsww = ww ? ww.ps * w.ww / 100 : 0; r.wspt = pt ? pt.ps * w.pt / 100 : 0; r.wsex = ex ? ex.ps * w.ex / 100 : 0;
-    r.ig = ecrR(r.wsww + r.wspt + r.wsex, 2);
-    r.tg = ecrTransmute(r.ig);
-  } else { r.ig = null; r.tg = null; }
+  r.any = any; r.blanks = blanks;
+  r.ig = any ? ig : null;
+  r.tg = any ? ecrTransmute(ig) : null;
   return r;
 }
 
@@ -116,16 +140,13 @@ function openECR() {
   if (!cls || !subject) { toast('Pumili muna ng subject at section.', 'er'); return; }
   if (typeof myLoads === 'function' && !myLoads().some(function(l) { return l.section === cls && l.subject === subject; })) { toast('Hindi mo load ang subject na ito.', 'er'); return; }
   var key = ecrKey(cls, subject, term), saved = loadData(key, null);
-  var doc = saved && saved.hps ? JSON.parse(JSON.stringify(saved)) : {
-    section: cls, subject: subject, term: term, type: ecrGuessType(cls, subject),
-    hps: {ww: [null, null, null, null, null], pt: [null, null, null, null, null], st1: null, st2: null, te: null}, scores: {}};
-  doc.scores = doc.scores || {};
-  ['ww', 'pt'].forEach(function(k) { doc.hps[k] = doc.hps[k] || []; while (doc.hps[k].length < 5) doc.hps[k].push(null); });
+  var doc = saved && saved.hps ? JSON.parse(JSON.stringify(saved)) : {section: cls, subject: subject, term: term, type: ecrGuessType(cls, subject), hps: {}, scores: {}};
+  ecrEnsure(doc);
   _ecr = {cls: cls, subject: subject, term: term, key: key, doc: doc, dirty: false, lock: typeof getGradeLock === 'function' && !!getGradeLock(cls, term), learners: ecrLearners(cls)};
   var old = document.getElementById('ecrOv'); if (old) old.remove();
   var ov = document.createElement('div'); ov.id = 'ecrOv';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:10050;display:flex;align-items:stretch;justify-content:center;padding:10px';
-  ov.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:1400px;display:flex;flex-direction:column;overflow:hidden">' +
+  ov.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:1500px;display:flex;flex-direction:column;overflow:hidden">' +
     '<div style="padding:12px 16px;border-bottom:1px solid #E5E7EB">' +
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:16px;font-weight:700;color:#1B2A4A;flex:1;min-width:240px">&#128210; e-Class Record &mdash; ' + ecrEsc(subject) + ' &middot; ' + ecrEsc(cls) + ' &middot; ' + term.replace('_', ' ') + '</div>' +
     '<button onclick="ecrClose()" class="no3d" style="border:none;background:#F1F5F9;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px">&#10005;</button></div>' +
@@ -148,18 +169,18 @@ function ecrClose() {
 }
 
 function ecrRenderCtl() {
-  var d = _ecr.doc, w = ecrWeights(d), dis = _ecr.lock ? ' disabled' : '';
-  var btn = function(fn, t) { return '<button' + dis + ' onclick="' + fn + '" class="no3d" style="padding:5px 9px;border:1px solid #CBD5E1;background:#fff;border-radius:6px;cursor:pointer;font-size:12px">' + t + '</button>'; };
+  var d = _ecr.doc, sp = ecrSpec(d), dis = _ecr.lock ? ' disabled' : '';
+  var wtxt = function(t) { var g = {}; t.parts.forEach(function(p) { g[p.grp] = (g[p.grp] || 0) + p.w; }); return Object.keys(g).map(function(k) { return g[k]; }).concat([t.ex || 0]).join('/'); };
   document.getElementById('ecrCtl').innerHTML =
-    '<label>Uri ng subject: <select' + dis + ' onchange="ecrSetType(this.value)" style="padding:5px;border:1px solid #CBD5E1;border-radius:6px;max-width:420px">' +
-    Object.keys(ECR_TYPES).map(function(k) { var t = ECR_TYPES[k]; return '<option value="' + k + '"' + (k === d.type ? ' selected' : '') + '>' + ecrEsc(t.label) + (k === 'custom' ? '' : ' — ' + t.ww + '/' + t.pt + '/' + (t.ex || 0)) + '</option>'; }).join('') + '</select></label>' +
-    (d.type === 'custom' ? ['ww', 'pt', 'ex'].map(function(k) { return k.toUpperCase() + ' <input' + dis + ' type="number" min="0" max="100" value="' + ((d.w || {})[k] != null ? d.w[k] : ECR_TYPES.custom[k]) + '" onchange="ecrSetW(\'' + k + '\',this.value)" style="width:52px;padding:4px;border:1px solid #CBD5E1;border-radius:6px">%'; }).join(' ') : '') +
-    '<span style="color:#475569">WW <b>' + w.ww + '%</b> · PT <b>' + w.pt + '%</b> · EX <b>' + (w.ex || 0) + '%</b>' + (w.ex ? (w.teOnly ? ' (TE lang)' : ' (ST1 30% · ST2 30% · TE 40%)') : '') + '</span>' +
-    '<span style="margin-left:auto;display:flex;gap:4px">' + btn('ecrCols(\'ww\',1)', '+ WW') + btn('ecrCols(\'ww\',-1)', '− WW') + btn('ecrCols(\'pt\',1)', '+ PT') + btn('ecrCols(\'pt\',-1)', '− PT') + '</span>' +
+    '<label>Uri ng subject: <select' + dis + ' onchange="ecrSetType(this.value)" style="padding:5px;border:1px solid #CBD5E1;border-radius:6px;max-width:460px">' +
+    Object.keys(ECR_TYPES).map(function(k) { var t = ECR_TYPES[k]; return '<option value="' + k + '"' + (k === d.type ? ' selected' : '') + '>' + ecrEsc(t.label) + (k === 'custom' ? '' : ' — ' + wtxt(t)) + '</option>'; }).join('') + '</select></label>' +
+    (d.type === 'custom' ? ['ww', 'pt', 'ex'].map(function(k) { return k.toUpperCase() + ' <input' + dis + ' type="number" min="0" max="100" value="' + ((d.w || {})[k] != null ? d.w[k] : {ww: 20, pt: 50, ex: 30}[k]) + '" onchange="ecrSetW(\'' + k + '\',this.value)" style="width:52px;padding:4px;border:1px solid #CBD5E1;border-radius:6px">%'; }).join(' ') : '') +
+    '<span style="color:#475569">' + sp.parts.map(function(p) { return (p.label ? (p.grp.indexOf('Written') === 0 ? 'WW ' : 'PT ') + p.label : (p.grp.indexOf('Written') === 0 ? 'WW' : 'PT')) + ' <b>' + p.w + '%</b>'; }).join(' · ') +
+    (sp.ex ? ' · EX <b>' + sp.ex + '%</b>' + (sp.teOnly ? ' (TE lang)' : ' (ST1 30% · ST2 30% · TE 40%)') : '') + '</span>' +
     '<span style="width:100%;color:#64748B;font-size:11.5px">' + (ecrZeroBased() ? 'Zero-based grading: TG = IG (binilog), pinakamababa 60.' : 'SY 2026–2027: Adjusted Transmutation Table (IG 70.00 = 75; pinakamababa 60).') +
-    ' I-type muna ang <b>HPS</b> (highest possible score) sa unang row. Puwedeng i-paste mula sa Excel: i-click ang unang kahon at Ctrl+V. Blangkong score = 0 kapag may HPS.</span>';
+    ' I-type muna ang <b>HPS</b> sa unang row. Puwedeng i-paste mula sa Excel (i-click ang unang kahon, Ctrl+V). Blangkong score = 0. Gamitin ang <b>+ / −</b> sa itaas ng bawat bahagi para magdagdag o magbawas ng column.</span>';
 }
-function ecrSetType(t) { _ecr.doc.type = t; if (t === 'custom' && !_ecr.doc.w) _ecr.doc.w = {ww: 20, pt: 50, ex: 30}; _ecr.dirty = true; ecrRenderCtl(); ecrRender(); }
+function ecrSetType(t) { _ecr.doc.type = t; if (t === 'custom' && !_ecr.doc.w) _ecr.doc.w = {ww: 20, pt: 50, ex: 30}; ecrEnsure(_ecr.doc); _ecr.dirty = true; ecrRenderCtl(); ecrRender(); }
 function ecrSetW(k, v) { _ecr.doc.w = _ecr.doc.w || {}; _ecr.doc.w[k] = Math.max(0, Math.min(100, +v || 0)); _ecr.dirty = true; ecrRenderCtl(); ecrRender(); }
 function ecrCols(k, delta) {
   var h = _ecr.doc.hps[k], max = 10;
@@ -167,54 +188,51 @@ function ecrCols(k, delta) {
   else {
     if (h.length <= 1) return;
     var i = h.length - 1, used = ecrNum(h[i]) !== null || Object.keys(_ecr.doc.scores).some(function(l) { return ecrNum(((_ecr.doc.scores[l] || {})[k] || [])[i]) !== null; });
-    if (used && !confirm('May laman ang huling ' + k.toUpperCase() + ' column. Burahin?')) return;
+    if (used && !confirm('May laman ang huling column. Burahin?')) return;
     h.pop(); Object.keys(_ecr.doc.scores).forEach(function(l) { var a = (_ecr.doc.scores[l] || {})[k]; if (a) a.length = Math.min(a.length, h.length); });
   }
   _ecr.dirty = true; ecrRender();
 }
 
 // ---------- Table ----------
-function ecrCols0() {
-  var d = _ecr.doc, w = ecrWeights(d), cols = [];
-  d.hps.ww.forEach(function(_, i) { cols.push({k: 'ww', i: i, label: String(i + 1)}); });
-  d.hps.pt.forEach(function(_, i) { cols.push({k: 'pt', i: i, label: String(i + 1)}); });
-  if (w.ex) { if (!w.teOnly) { cols.push({k: 'st1', label: 'ST1'}); cols.push({k: 'st2', label: 'ST2'}); } cols.push({k: 'te', label: 'TE'}); }
-  return cols;
-}
 function ecrRender() {
-  var d = _ecr.doc, w = ecrWeights(d), ro = _ecr.lock ? ' disabled' : '';
-  var nww = d.hps.ww.length, npt = d.hps.pt.length, exCols = w.ex ? (w.teOnly ? 1 : 3) : 0;
-  var th = 'style="position:sticky;top:0;background:#1B2A4A;color:#fff;padding:5px 4px;font-size:11px;border:1px solid #334155;z-index:2"';
-  var th2 = 'style="position:sticky;top:26px;background:#E2E8F0;color:#1B2A4A;padding:4px 3px;font-size:11px;border:1px solid #CBD5E1;z-index:2"';
-  var inp = function(cls, attrs, val) { return '<input class="' + cls + '"' + attrs + ro + ' inputmode="decimal" value="' + (val === null || val === undefined ? '' : val) + '" style="width:42px;padding:3px 2px;text-align:center;border:1px solid #CBD5E1;border-radius:4px;font-size:12px">'; };
+  var d = _ecr.doc, sp = ecrSpec(d), ro = _ecr.lock ? ' disabled' : '';
+  var TH = 'position:sticky;background:#1B2A4A;color:#fff;padding:4px 3px;font-size:11px;border:1px solid #334155;z-index:2;';
+  var th1 = function(t, cs, rs, extra) { return '<th' + (cs ? ' colspan="' + cs + '"' : '') + (rs ? ' rowspan="' + rs + '"' : '') + ' style="' + TH + 'top:0;' + (extra || '') + '">' + t + '</th>'; };
+  var th2 = function(t, cs) { return '<th' + (cs ? ' colspan="' + cs + '"' : '') + ' style="' + TH + 'top:24px;background:#334155">' + t + '</th>'; };
+  var th3 = function(t) { return '<th style="position:sticky;top:48px;background:#E2E8F0;color:#1B2A4A;padding:3px;font-size:11px;border:1px solid #CBD5E1;z-index:2">' + t + '</th>'; };
+  var inp = function(cls, attrs, val) { return '<input class="' + cls + '"' + attrs + ro + ' inputmode="decimal" value="' + (val === null || val === undefined ? '' : val) + '" style="width:40px;padding:3px 2px;text-align:center;border:1px solid #CBD5E1;border-radius:4px;font-size:12px">'; };
   var cell = 'style="border:1px solid #E2E8F0;padding:2px;text-align:center;font-size:12px"';
   var calc = 'style="border:1px solid #E2E8F0;padding:2px 4px;text-align:center;font-size:12px;background:#F8FAFC;color:#334155"';
-  var head1 = '<tr><th ' + th + ' rowspan="2">#</th><th ' + th + ' rowspan="2" style="position:sticky;top:0;left:0;background:#1B2A4A;color:#fff;min-width:200px;text-align:left;padding:5px 6px;font-size:11px;border:1px solid #334155;z-index:3">Pangalan</th>' +
-    '<th ' + th + ' colspan="' + (nww + 3) + '">Written / Oral Works (' + w.ww + '%)</th>' +
-    '<th ' + th + ' colspan="' + (npt + 3) + '">Performance Tasks (' + w.pt + '%)</th>' +
-    (w.ex ? '<th ' + th + ' colspan="' + (exCols + 2) + '">Examinations (' + w.ex + '%)</th>' : '') +
-    '<th ' + th + ' rowspan="2">IG</th><th ' + th + ' rowspan="2">TG</th><th ' + th + ' rowspan="2">Descriptor</th></tr>';
-  var head2 = '<tr>' + d.hps.ww.map(function(_, i) { return '<th ' + th2 + '>' + (i + 1) + '</th>'; }).join('') + '<th ' + th2 + '>Total</th><th ' + th2 + '>PS</th><th ' + th2 + '>WS</th>' +
-    d.hps.pt.map(function(_, i) { return '<th ' + th2 + '>' + (i + 1) + '</th>'; }).join('') + '<th ' + th2 + '>Total</th><th ' + th2 + '>PS</th><th ' + th2 + '>WS</th>' +
-    (w.ex ? (w.teOnly ? '' : '<th ' + th2 + '>ST1</th><th ' + th2 + '>ST2</th>') + '<th ' + th2 + '>TE</th><th ' + th2 + '>PS</th><th ' + th2 + '>WS</th>' : '') + '</tr>';
-  var hpsSum = function(k) { return d.hps[k].reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0); };
+  var pm = function(k) { return _ecr.lock ? '' : ' <span style="white-space:nowrap"><button class="no3d" onclick="ecrCols(\'' + k + '\',-1)" style="border:none;background:#475569;color:#fff;border-radius:4px;width:18px;height:18px;line-height:16px;cursor:pointer;font-size:12px">&minus;</button> <button class="no3d" onclick="ecrCols(\'' + k + '\',1)" style="border:none;background:#475569;color:#fff;border-radius:4px;width:18px;height:18px;line-height:16px;cursor:pointer;font-size:12px">+</button></span>'; };
+  // Hanay 1: pangkat (WW, PT, EX); hanay 2: domain/part; hanay 3: numero ng column
+  var grps = [], gspan = {};
+  sp.parts.forEach(function(p) { var n = d.hps[p.k].length + 3; if (!gspan[p.grp]) { gspan[p.grp] = 0; grps.push(p.grp); } gspan[p.grp] += n; });
+  var r1 = th1('#', 0, 3) + th1('Pangalan', 0, 3, 'left:0;min-width:200px;text-align:left;z-index:3') +
+    grps.map(function(g) { return th1(g + ' (' + sp.grpW[g] + '%)', gspan[g]); }).join('') +
+    (sp.ex ? th1('Examinations (' + sp.ex + '%)', sp.exK.length + 2) : '') + th1('IG', 0, 3) + th1('TG', 0, 3) + th1('Descriptor', 0, 3);
+  var r2 = sp.parts.map(function(p) { return th2((p.label ? p.label + ' (' + p.w + '%)' : 'Mga Gawain') + pm(p.k), d.hps[p.k].length + 3); }).join('') +
+    (sp.ex ? th2(sp.teOnly ? 'TE' : 'ST1 30% · ST2 30% · TE 40%', sp.exK.length + 2) : '');
+  var r3 = sp.parts.map(function(p) { return d.hps[p.k].map(function(_, i) { return th3(i + 1); }).join('') + th3('Total') + th3('PS') + th3('WS'); }).join('') +
+    (sp.ex ? sp.exK.map(function(k) { return th3(k.toUpperCase()); }).join('') + th3('PS') + th3('WS') : '');
+  var hsum = function(k) { return (d.hps[k] || []).reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0) || ''; };
   var hpsRow = '<tr style="background:#FFFBEB"><td ' + cell + '></td><td style="position:sticky;left:0;background:#FFFBEB;border:1px solid #E2E8F0;padding:4px 6px;font-size:12px;font-weight:700;z-index:1">HIGHEST POSSIBLE SCORE</td>' +
-    d.hps.ww.map(function(v, i) { return '<td ' + cell + '>' + inp('ecrH', ' data-k="ww" data-i="' + i + '"', v) + '</td>'; }).join('') + '<td ' + calc + '><b>' + (hpsSum('ww') || '') + '</b></td><td ' + calc + '>100</td><td ' + calc + '>' + w.ww + '%</td>' +
-    d.hps.pt.map(function(v, i) { return '<td ' + cell + '>' + inp('ecrH', ' data-k="pt" data-i="' + i + '"', v) + '</td>'; }).join('') + '<td ' + calc + '><b>' + (hpsSum('pt') || '') + '</b></td><td ' + calc + '>100</td><td ' + calc + '>' + w.pt + '%</td>' +
-    (w.ex ? (w.teOnly ? ['te'] : ['st1', 'st2', 'te']).map(function(k) { return '<td ' + cell + '>' + inp('ecrH', ' data-k="' + k + '"', d.hps[k]) + '</td>'; }).join('') + '<td ' + calc + '>100</td><td ' + calc + '>' + w.ex + '%</td>' : '') +
+    sp.parts.map(function(p) { return d.hps[p.k].map(function(v, i) { return '<td ' + cell + '>' + inp('ecrH', ' data-k="' + p.k + '" data-i="' + i + '"', v) + '</td>'; }).join('') +
+      '<td ' + calc + ' data-ht="' + p.k + '"><b>' + hsum(p.k) + '</b></td><td ' + calc + '>100</td><td ' + calc + '>' + p.w + '%</td>'; }).join('') +
+    (sp.ex ? sp.exK.map(function(k) { return '<td ' + cell + '>' + inp('ecrH', ' data-k="' + k + '"', d.hps[k]) + '</td>'; }).join('') + '<td ' + calc + '>100</td><td ' + calc + '>' + sp.ex + '%</td>' : '') +
     '<td ' + calc + '>100</td><td ' + calc + '>100</td><td ' + calc + '></td></tr>';
   var body = '', lastMale = null, n = 0;
   _ecr.learners.forEach(function(L) {
-    if (L.male !== lastMale) { lastMale = L.male; body += '<tr><td colspan="99" style="background:#1B2A4A;color:#fff;font-weight:700;font-size:11.5px;padding:4px 8px">' + (L.male ? 'MALE' : 'FEMALE') + '</td></tr>'; }
+    if (L.male !== lastMale) { lastMale = L.male; body += '<tr><td colspan="999" style="background:#1B2A4A;color:#fff;font-weight:700;font-size:11.5px;padding:4px 8px">' + (L.male ? 'MALE' : 'FEMALE') + '</td></tr>'; }
     var s = d.scores[L.lrn] || {};
     body += '<tr data-lrn="' + L.lrn + '"><td ' + cell + '>' + (++n) + '</td><td style="position:sticky;left:0;background:#fff;border:1px solid #E2E8F0;padding:3px 6px;font-size:12px;white-space:nowrap;z-index:1" title="' + L.lrn + '">' + ecrEsc(L.name) + '</td>' +
-      d.hps.ww.map(function(_, i) { return '<td ' + cell + '>' + inp('ecrS', ' data-k="ww" data-i="' + i + '"', (s.ww || [])[i]) + '</td>'; }).join('') + '<td ' + calc + ' data-o="wwt"></td><td ' + calc + ' data-o="wwps"></td><td ' + calc + ' data-o="wwws"></td>' +
-      d.hps.pt.map(function(_, i) { return '<td ' + cell + '>' + inp('ecrS', ' data-k="pt" data-i="' + i + '"', (s.pt || [])[i]) + '</td>'; }).join('') + '<td ' + calc + ' data-o="ptt"></td><td ' + calc + ' data-o="ptps"></td><td ' + calc + ' data-o="ptws"></td>' +
-      (w.ex ? (w.teOnly ? ['te'] : ['st1', 'st2', 'te']).map(function(k) { return '<td ' + cell + '>' + inp('ecrS', ' data-k="' + k + '"', s[k]) + '</td>'; }).join('') + '<td ' + calc + ' data-o="exps"></td><td ' + calc + ' data-o="exws"></td>' : '') +
+      sp.parts.map(function(p) { return d.hps[p.k].map(function(_, i) { return '<td ' + cell + '>' + inp('ecrS', ' data-k="' + p.k + '" data-i="' + i + '"', (s[p.k] || [])[i]) + '</td>'; }).join('') +
+        '<td ' + calc + ' data-o="' + p.k + 't"></td><td ' + calc + ' data-o="' + p.k + 'ps"></td><td ' + calc + ' data-o="' + p.k + 'ws"></td>'; }).join('') +
+      (sp.ex ? sp.exK.map(function(k) { return '<td ' + cell + '>' + inp('ecrS', ' data-k="' + k + '"', s[k]) + '</td>'; }).join('') + '<td ' + calc + ' data-o="exps"></td><td ' + calc + ' data-o="exws"></td>' : '') +
       '<td ' + calc + ' data-o="ig"></td><td style="border:1px solid #E2E8F0;padding:2px 6px;text-align:center;font-size:13px;font-weight:700" data-o="tg"></td><td ' + calc + ' data-o="desc"></td></tr>';
   });
   var wrap = document.getElementById('ecrWrap');
-  wrap.innerHTML = _ecr.learners.length ? '<table id="ecrTbl" style="border-collapse:collapse;min-width:100%">' + '<thead>' + head1 + head2 + '</thead><tbody>' + hpsRow + body + '</tbody></table>'
+  wrap.innerHTML = _ecr.learners.length ? '<table id="ecrTbl" style="border-collapse:collapse;min-width:100%"><thead><tr>' + r1 + '</tr><tr>' + r2 + '</tr><tr>' + r3 + '</tr></thead><tbody>' + hpsRow + body + '</tbody></table>'
     : '<div style="padding:30px;text-align:center;color:#64748B">Walang learner sa section na ito.</div>';
   var t = document.getElementById('ecrTbl'); if (!t) return;
   t.addEventListener('input', ecrOnInput);
@@ -225,7 +243,7 @@ function ecrRender() {
 
 function ecrSetVal(inpEl, raw) {
   var k = inpEl.getAttribute('data-k'), i = inpEl.getAttribute('data-i'), v = ecrNum(raw), d = _ecr.doc;
-  if (String(raw).trim() !== '' && v === null) { inpEl.style.background = '#FEE2E2'; return false; }
+  if (String(raw).trim() !== '' && v === null) { inpEl.style.background = '#FEE2E2'; inpEl.dataset.bad = '1'; return false; }
   if (inpEl.classList.contains('ecrH')) {
     if (i !== null) d.hps[k][+i] = v; else d.hps[k] = v;
   } else {
@@ -237,7 +255,7 @@ function ecrSetVal(inpEl, raw) {
 }
 function ecrOnInput(e) {
   var el = e.target; if (!el.classList || !(el.classList.contains('ecrS') || el.classList.contains('ecrH'))) return;
-  el.style.background = '';
+  el.style.background = ''; el.dataset.bad = '';
   if (!ecrSetVal(el, el.value)) return;
   ecrRecalcAll();
 }
@@ -252,7 +270,7 @@ function ecrOnPaste(e) {
   grid.forEach(function(row, r) { var c = row.indexOf(el); if (c > -1) { r0 = r; c0 = c; } });
   text.replace(/\r/g, '').replace(/\n+$/, '').split('\n').forEach(function(line, dr) {
     var row = grid[r0 + dr]; if (!row) return;
-    line.split('\t').forEach(function(val, dc) { var x = row[c0 + dc]; if (!x) return; x.value = val.trim(); x.style.background = ''; ecrSetVal(x, x.value); });
+    line.split('\t').forEach(function(val, dc) { var x = row[c0 + dc]; if (!x) return; x.value = val.trim(); x.style.background = ''; x.dataset.bad = ''; ecrSetVal(x, x.value); });
   });
   ecrRecalcAll();
 }
@@ -265,37 +283,28 @@ function ecrOnKey(e) {
 }
 function ecrFmt(x, d) { return x === null || x === undefined ? '' : ecrR(x, d === undefined ? 2 : d); }
 function ecrRecalcRow(tr) {
-  var lrn = tr.getAttribute('data-lrn'), r = ecrCompute(_ecr.doc, lrn), h = _ecr.doc.hps, s = _ecr.doc.scores[lrn] || {};
-  var set = function(o, v) { var c = tr.querySelector('[data-o="' + o + '"]'); if (c) c.textContent = r.any ? v : ''; };
-  set('wwt', r.ww ? ecrFmt(r.ww.tot) : ''); set('wwps', r.ww ? ecrFmt(r.ww.ps) : ''); set('wwws', r.wsww !== undefined ? ecrFmt(r.wsww) : '');
-  set('ptt', r.pt ? ecrFmt(r.pt.tot) : ''); set('ptps', r.pt ? ecrFmt(r.pt.ps) : ''); set('ptws', r.wspt !== undefined ? ecrFmt(r.wspt) : '');
-  set('exps', r.ex ? ecrFmt(r.ex.ps) : ''); set('exws', r.wsex !== undefined ? ecrFmt(r.wsex) : '');
-  set('ig', r.ig === null ? '' : ecrFmt(r.ig)); set('tg', r.tg === null ? '' : r.tg); set('desc', r.tg === null ? '' : (typeof gradeDescriptor === 'function' ? gradeDescriptor(r.tg) : ''));
+  var lrn = tr.getAttribute('data-lrn'), r = ecrCompute(_ecr.doc, lrn), h = _ecr.doc.hps;
+  var set = function(o, v) { var c = tr.querySelector('[data-o="' + o + '"]'); if (c) c.textContent = (v === null || v === undefined) ? '' : v; };
+  Object.keys(r.parts).forEach(function(k) { var p = r.parts[k]; set(k + 't', p.tot === null ? '' : ecrFmt(p.tot)); set(k + 'ps', ecrFmt(p.ps)); set(k + 'ws', ecrFmt(p.ws)); });
+  set('exps', r.ex ? ecrFmt(r.ex.ps) : ''); set('exws', r.ex ? ecrFmt(r.ex.ws) : '');
+  set('ig', r.ig === null ? '' : ecrFmt(r.ig)); set('tg', r.tg); set('desc', r.tg === null ? '' : (typeof gradeDescriptor === 'function' ? gradeDescriptor(r.tg) : ''));
   var tgc = tr.querySelector('[data-o="tg"]'); if (tgc) tgc.style.color = r.tg !== null && r.tg < 75 ? '#b91c1c' : '#166534';
-  // score na lampas sa HPS = pula
   [].forEach.call(tr.querySelectorAll('input.ecrS'), function(x) {
     var k = x.getAttribute('data-k'), i = x.getAttribute('data-i'), hv = ecrNum(i !== null ? (h[k] || [])[+i] : h[k]), v = ecrNum(x.value);
-    var bad = v !== null && ((hv !== null && v > hv) || v < 0);
-    if (x.value.trim() !== '' && v === null) bad = true;
+    var bad = (x.value.trim() !== '' && v === null) || (v !== null && ((hv !== null && v > hv) || v < 0));
     x.dataset.bad = bad ? '1' : '';
     x.style.background = bad ? '#FEE2E2' : (x.value.trim() === '' && hv ? '#FFFBEB' : '');
   });
   return r;
 }
 function ecrRecalcAll() {
-  var done = 0, inc = 0, over = 0;
-  // HPS totals
-  var d = _ecr.doc; ecrRenderHpsTotals();
+  var d = _ecr.doc, done = 0, inc = 0;
+  [].forEach.call(document.querySelectorAll('#ecrTbl [data-ht]'), function(c) { var k = c.getAttribute('data-ht'); c.innerHTML = '<b>' + ((d.hps[k] || []).reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0) || '') + '</b>'; });
   [].forEach.call(document.querySelectorAll('#ecrTbl tr[data-lrn]'), function(tr) { var r = ecrRecalcRow(tr); if (r.tg !== null) done++; if (r.any && r.blanks) inc++; });
-  over = document.querySelectorAll('#ecrTbl input.ecrS[data-bad="1"]').length;
+  var over = document.querySelectorAll('#ecrTbl input.ecrS[data-bad="1"]').length;
   var st = document.getElementById('ecrStat');
   if (st) st.innerHTML = '<b>' + done + '</b> / ' + _ecr.learners.length + ' may Term Grade' + (inc ? ' · <span style="color:#b45309">' + inc + ' may blangkong score (bilang na 0)</span>' : '') +
-    (over ? ' · <span style="color:#b91c1c">' + over + ' score na lampas sa HPS</span>' : '') + (_ecr.dirty ? ' · <i>hindi pa naka-save</i>' : '');
-}
-function ecrRenderHpsTotals() {
-  var tr = document.querySelector('#ecrTbl tbody tr'); if (!tr) return;
-  var d = _ecr.doc, sum = function(k) { return d.hps[k].reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0) || ''; };
-  var tds = tr.querySelectorAll('td b'); if (tds[0]) tds[0].textContent = sum('ww'); if (tds[1]) tds[1].textContent = sum('pt');
+    (over ? ' · <span style="color:#b91c1c">' + over + ' score na lampas sa HPS o hindi tanggap</span>' : '') + (_ecr.dirty ? ' · <i>hindi pa naka-save</i>' : '');
 }
 
 // ---------- I-save at I-post ----------
@@ -318,7 +327,7 @@ function ecrSave(silent) {
     _ecr.dirty = false; ecrRecalcAll(); if (!silent) toast('Na-save ang class record.', 'su');
   }).catch(function(e) {
     console.error('ecrSave:', e);
-    toast(e && e.code === 'permission-denied' ? 'Hindi na-save: wala pang pahintulot sa database para sa class record. Sabihan ang admin.' : 'Hindi na-save: ' + (e && (e.code || e.message)), 'er');
+    toast(e && e.code === 'permission-denied' ? 'Hindi na-save: wala kang pahintulot o naka-lock.' : 'Hindi na-save: ' + (e && (e.code || e.message)), 'er');
     throw e;
   });
 }
@@ -353,30 +362,33 @@ function ecrPost() {
 
 // ---------- Print / Excel ----------
 function ecrPrint() {
-  var d = _ecr.doc, w = ecrWeights(d);
-  var exK = w.ex ? (w.teOnly ? ['te'] : ['st1', 'st2', 'te']) : [];
+  var d = _ecr.doc, sp = ecrSpec(d);
   var th = function(t, cs, rs) { return '<th' + (cs ? ' colspan="' + cs + '"' : '') + (rs ? ' rowspan="' + rs + '"' : '') + '>' + t + '</th>'; };
-  var h1 = '<tr>' + th('#', 0, 2) + th('Name', 0, 2) + th('Written/Oral Works (' + w.ww + '%)', d.hps.ww.length + 3) + th('Performance Tasks (' + w.pt + '%)', d.hps.pt.length + 3) +
-    (w.ex ? th('Examinations (' + w.ex + '%)', exK.length + 2) : '') + th('IG', 0, 2) + th('TG', 0, 2) + th('Descriptor', 0, 2) + '</tr>';
-  var h2 = '<tr>' + d.hps.ww.map(function(_, i) { return th(i + 1); }).join('') + th('Total') + th('PS') + th('WS') + d.hps.pt.map(function(_, i) { return th(i + 1); }).join('') + th('Total') + th('PS') + th('WS') +
-    exK.map(function(k) { return th(k.toUpperCase()); }).join('') + (w.ex ? th('PS') + th('WS') : '') + '</tr>';
+  var grps = [], gspan = {};
+  sp.parts.forEach(function(p) { var n = d.hps[p.k].length + 3; if (!gspan[p.grp]) { gspan[p.grp] = 0; grps.push(p.grp); } gspan[p.grp] += n; });
+  var h1 = '<tr>' + th('#', 0, 3) + th('Name', 0, 3) + grps.map(function(g) { return th(g + ' (' + sp.grpW[g] + '%)', gspan[g]); }).join('') +
+    (sp.ex ? th('Examinations (' + sp.ex + '%)', sp.exK.length + 2) : '') + th('IG', 0, 3) + th('TG', 0, 3) + th('Descriptor', 0, 3) + '</tr>';
+  var h2 = '<tr>' + sp.parts.map(function(p) { return th(p.label ? p.label + ' (' + p.w + '%)' : '', d.hps[p.k].length + 3); }).join('') + (sp.ex ? th('', sp.exK.length + 2) : '') + '</tr>';
+  var h3 = '<tr>' + sp.parts.map(function(p) { return d.hps[p.k].map(function(_, i) { return th(i + 1); }).join('') + th('Total') + th('PS') + th('WS'); }).join('') +
+    (sp.ex ? sp.exK.map(function(k) { return th(k.toUpperCase()); }).join('') + th('PS') + th('WS') : '') + '</tr>';
   var td = function(v) { return '<td>' + (v === null || v === undefined ? '' : v) + '</td>'; };
-  var sum = function(k) { return d.hps[k].reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0); };
-  var hps = '<tr style="font-weight:bold">' + td('') + '<td style="text-align:left">HIGHEST POSSIBLE SCORE</td>' + d.hps.ww.map(td).join('') + td(sum('ww')) + td(100) + td(w.ww + '%') + d.hps.pt.map(td).join('') + td(sum('pt')) + td(100) + td(w.pt + '%') +
-    exK.map(function(k) { return td(d.hps[k]); }).join('') + (w.ex ? td(100) + td(w.ex + '%') : '') + td(100) + td(100) + td('') + '</tr>';
+  var hsum = function(k) { return (d.hps[k] || []).reduce(function(a, v) { return a + (ecrNum(v) || 0); }, 0); };
+  var hps = '<tr style="font-weight:bold">' + td('') + '<td style="text-align:left">HIGHEST POSSIBLE SCORE</td>' +
+    sp.parts.map(function(p) { return d.hps[p.k].map(td).join('') + td(hsum(p.k)) + td(100) + td(p.w + '%'); }).join('') +
+    (sp.ex ? sp.exK.map(function(k) { return td(d.hps[k]); }).join('') + td(100) + td(sp.ex + '%') : '') + td(100) + td(100) + td('') + '</tr>';
   var body = '', last = null, n = 0;
   _ecr.learners.forEach(function(L) {
-    if (L.male !== last) { last = L.male; body += '<tr><td colspan="99" class="section-label">' + (L.male ? 'MALE' : 'FEMALE') + '</td></tr>'; }
+    if (L.male !== last) { last = L.male; body += '<tr><td colspan="999" class="section-label">' + (L.male ? 'MALE' : 'FEMALE') + '</td></tr>'; }
     var s = d.scores[L.lrn] || {}, r = ecrCompute(d, L.lrn);
-    body += '<tr>' + td(++n) + '<td style="text-align:left">' + ecrEsc(L.name) + '</td>' + d.hps.ww.map(function(_, i) { return td((s.ww || [])[i]); }).join('') + td(r.ww ? ecrFmt(r.ww.tot) : '') + td(r.ww ? ecrFmt(r.ww.ps) : '') + td(ecrFmt(r.wsww)) +
-      d.hps.pt.map(function(_, i) { return td((s.pt || [])[i]); }).join('') + td(r.pt ? ecrFmt(r.pt.tot) : '') + td(r.pt ? ecrFmt(r.pt.ps) : '') + td(ecrFmt(r.wspt)) +
-      exK.map(function(k) { return td(s[k]); }).join('') + (w.ex ? td(r.ex ? ecrFmt(r.ex.ps) : '') + td(ecrFmt(r.wsex)) : '') +
+    body += '<tr>' + td(++n) + '<td style="text-align:left">' + ecrEsc(L.name) + '</td>' +
+      sp.parts.map(function(p) { var x = r.parts[p.k]; return d.hps[p.k].map(function(_, i) { return td((s[p.k] || [])[i]); }).join('') + td(x.tot === null ? '' : ecrFmt(x.tot)) + td(ecrFmt(x.ps)) + td(ecrFmt(x.ws)); }).join('') +
+      (sp.ex ? sp.exK.map(function(k) { return td(s[k]); }).join('') + td(r.ex ? ecrFmt(r.ex.ps) : '') + td(r.ex ? ecrFmt(r.ex.ws) : '') : '') +
       td(r.ig === null ? '' : ecrFmt(r.ig)) + '<td class="' + (r.tg !== null && r.tg < 75 ? 'failed' : 'passed') + '"><b>' + (r.tg === null ? '' : r.tg) + '</b></td>' + td(r.tg === null ? '' : gradeDescriptor(r.tg)) + '</tr>';
   });
   var title = 'CLASS RECORD — ' + _ecr.subject + ' — ' + _ecr.term.replace('_', ' ');
   var html = '<!DOCTYPE html><html><head><title>Class Record - ' + ecrEsc(_ecr.subject) + ' - ' + ecrEsc(_ecr.cls) + ' - ' + _ecr.term.replace('_', ' ') + '</title>' + getPrintStyles() +
-    '<style>@page{size:landscape}td,th{font-size:10px;padding:2px 3px}</style></head><body data-orient="landscape">' + getPrintHeader(ecrEsc(title), _ecr.cls) +
-    '<table><thead>' + h1 + h2 + '</thead><tbody>' + hps + body + '</tbody></table>' +
+    '<style>@page{size:landscape}td,th{font-size:9.5px;padding:2px 3px}</style></head><body data-orient="landscape">' + getPrintHeader(ecrEsc(title), _ecr.cls) +
+    '<table><thead>' + h1 + h2 + h3 + '</thead><tbody>' + hps + body + '</tbody></table>' +
     '<p style="font-size:11px;margin:6px 0">' + ecrEsc((ECR_TYPES[d.type] || {}).label || '') + ' · ' + (ecrZeroBased() ? 'Zero-based grading' : 'Adjusted Transmutation Table (DO 15, s. 2026)') + '</p>' +
     '<div class="sig-block"><div class="sig-line">' + ecrEsc(((curUser && (typeof officialTeacherName === 'function' ? officialTeacherName() : curUser.fname + ' ' + curUser.lname)) || '')) + '<br>Subject Teacher</div><div class="sig-line">___________________<br>School Head</div></div></body></html>';
   openPrintWindow(html);
