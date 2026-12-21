@@ -317,11 +317,26 @@ function ecrClear() {
     '\n\nOK = burahin ang mga score AT ang HPS\nCancel = huwag ituloy');
   if (!withHps) return;
   if (!confirm('Sigurado ka ba? Hindi na ito maibabalik pagka-save.\n\nPaalala: ang mga Term Grade na NA-POST na ay hindi mabubura dito.')) return;
+  var cls = _ecr.cls, subject = _ecr.subject, term = _ecr.term, gkey = getGradeKey(cls, term);
+  var sheet = loadData(gkey, {}) || {}, posted = Object.keys(sheet).filter(function(l) { return sheet[l] && sheet[l].grades && sheet[l].grades[subject] !== undefined && sheet[l].grades[subject] !== ''; }).length;
+  var alsoPosted = posted > 0 && confirm('Burahin din ang na-post na Term Grades ng ' + subject + ' sa grade sheet (' + posted + ' learner, ' + term.replace('_', ' ') + ')?\n\n' +
+    'OK = burahin din (mawawala sa Grades, SF9, Summary at view ng estudyante)\nCancel = huwag; class record lang ang buburahin\n\nAng ' + subject + ' lang ang tatamaan; hindi gagalawin ang ibang subject.');
   var d = _ecr.doc;
   d.scores = {};
   Object.keys(d.hps).forEach(function(k) { if (Array.isArray(d.hps[k])) d.hps[k] = d.hps[k].map(function() { return null; }); else d.hps[k] = null; });
   _ecr.dirty = true; ecrRender();
-  ecrSave(true).then(function() { toast('Nabura ang laman ng class record.', 'su'); }).catch(function() {});
+  ecrSave(true).then(function() {
+    if (!alsoPosted) return 0;
+    var n = 0;
+    return atomicUpdate(gkey, {}, function(cur) {
+      cur = cur || {}; n = 0;
+      Object.keys(cur).forEach(function(l) { var g = cur[l] && cur[l].grades; if (g && g[subject] !== undefined) { delete g[subject]; n++; } });
+      return cur;
+    }).then(function() { return n; });
+  }).then(function(n) {
+    toast('Nabura ang laman ng class record' + (alsoPosted ? ' at ang ' + n + ' na-post na Term Grade ng ' + subject : '') + '.', 'su');
+    try { renderGradeEncode(); } catch (e) {}
+  }).catch(function(e) { if (e) toast('Hindi natapos ang pagbura: ' + (e.code || e.message || e), 'er'); });
 }
 
 // ---------- I-save at I-post ----------
