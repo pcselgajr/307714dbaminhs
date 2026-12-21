@@ -157,6 +157,7 @@ function openECR() {
     '<button onclick="ecrPrint()" style="padding:9px 14px;background:#fff;color:#1B2A4A;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;cursor:pointer">&#128424; Print</button>' +
     '<button onclick="ecrDownload()" style="padding:9px 14px;background:#e8f5ec;color:#166534;border:1px solid #a5d6b7;border-radius:8px;font-size:13px;cursor:pointer">&#11015; I-download (Excel)</button>' +
     (_ecr.lock ? '<span style="color:#b91c1c;font-size:12.5px;font-weight:600">&#128274; Naka-lock ang ' + term.replace('_', ' ') + ' (read-only)</span>' :
+      '<button onclick="ecrClear()" style="padding:9px 12px;background:#fff;color:#b91c1c;border:1px dashed #fca5a5;border-radius:8px;font-size:13px;cursor:pointer">&#128465; Burahin ang laman</button>' +
       '<button onclick="openECRUpload()" style="padding:9px 14px;background:#FFF7E6;color:#92400E;border:1px solid #FCD34D;border-radius:8px;font-size:13px;cursor:pointer">&#128229; Upload ECR (Excel)</button>' +
       '<button onclick="ecrSave()" style="padding:9px 14px;background:#E8F0FE;color:#1B2A4A;border:1px solid #C5CAE9;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128190; I-save</button>' +
       '<button onclick="ecrPost()" style="padding:9px 14px;background:#6B21A8;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">&#128228; I-post ang Term Grades</button>') +
@@ -307,6 +308,20 @@ function ecrRecalcAll() {
   var st = document.getElementById('ecrStat');
   if (st) st.innerHTML = '<b>' + done + '</b> / ' + _ecr.learners.length + ' may Term Grade' + (inc ? ' · <span style="color:#b45309">' + inc + ' may blangkong score (bilang na 0)</span>' : '') +
     (over ? ' · <span style="color:#b91c1c">' + over + ' score na lampas sa HPS o hindi tanggap</span>' : '') + (_ecr.dirty ? ' · <i>hindi pa naka-save</i>' : '');
+}
+
+// Burahin ang laman ng class record na ito (scores, at kung gusto, pati HPS). Hindi ginagalaw ang na-post na Term Grades.
+function ecrClear() {
+  if (!_ecr || _ecr.lock) return;
+  var withHps = confirm('Burahin ang LAHAT ng score sa class record na ito?\n\n' + _ecr.subject + ' · ' + _ecr.cls + ' · ' + _ecr.term.replace('_', ' ') +
+    '\n\nOK = burahin ang mga score AT ang HPS\nCancel = huwag ituloy');
+  if (!withHps) return;
+  if (!confirm('Sigurado ka ba? Hindi na ito maibabalik pagka-save.\n\nPaalala: ang mga Term Grade na NA-POST na ay hindi mabubura dito.')) return;
+  var d = _ecr.doc;
+  d.scores = {};
+  Object.keys(d.hps).forEach(function(k) { if (Array.isArray(d.hps[k])) d.hps[k] = d.hps[k].map(function() { return null; }); else d.hps[k] = null; });
+  _ecr.dirty = true; ecrRender();
+  ecrSave(true).then(function() { toast('Nabura ang laman ng class record.', 'su'); }).catch(function() {});
 }
 
 // ---------- I-save at I-post ----------
