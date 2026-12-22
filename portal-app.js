@@ -369,18 +369,24 @@ if(auth&&auth.currentUser) auth.signOut().then(done,done); else done();
 
 
 function doSignup(){
-var fn=document.getElementById('sf').value.trim();
-var ln=document.getElementById('sl').value.trim();
+var fn=document.getElementById('sf').value.replace(/\s+/g,' ').trim();
+var lastN=document.getElementById('sl').value.replace(/\s+/g,' ').trim();
+var mn=(document.getElementById('sm')||{value:''}).value.replace(/\s+/g,' ').trim();
+var noMid=!!(document.getElementById('smNone')||{}).checked;
+var ext=(document.getElementById('sx')||{value:''}).value;
+var ln=[lastN,ext].filter(Boolean).join(' ');
 var em=document.getElementById('se').value.trim();
 var p1=document.getElementById('sp1').value;
 var p2=document.getElementById('sp2').value;
 var ag=document.getElementById('sag').checked;
-if(!fn||!ln){toast('Please enter your full name.','er');return}
+if(!fn||!lastN){toast('Please enter your full name.','er');return}
+if(document.getElementById('sm')&&!mn&&!noMid){toast('Ilagay ang buong Middle Name, o i-check ang "Walang middle name".','er');return}
+if(/^[A-Za-zÑñ]\.?$/.test(mn)){toast('Buong Middle Name ang kailangan, hindi initial lang.','er');return}
 if(!em){toast('Please enter email.','er');return}
 if(!p1||p1.length<8){toast('Password must be at least 8 characters.','er');return}
 if(p1!==p2){toast('Passwords do not match.','er');return}
 if(!ag){toast('Please agree to Terms & Conditions.','er');return}
-var newAcc={id:em.toLowerCase(),type:signupType==='s'?'student':signupType==='t'?'teacher':'parent',fname:fn,lname:ln,email:em};
+var newAcc={id:em.toLowerCase(),type:signupType==='s'?'student':signupType==='t'?'teacher':'parent',fname:fn,mname:mn,lname:ln,last:lastN,ext:ext,email:em};
 if(signupType==='s'){
 newAcc.lrn=document.getElementById('sLrn').value.trim();
 newAcc.grade=document.getElementById('sGradeSection').value||'TBA';
@@ -413,7 +419,7 @@ lookupLogin(newAcc.id).then(function(m){
   // 2) Gumawa ng Firebase Auth identity (hiwalay na app para hindi ma-login agad)
   var app2=secondaryApp(), email=makeAuthEmail(newAcc.id);
   return app2.auth().createUserWithEmailAndPassword(email,p1).then(function(cred){
-    var info={name:fn+' '+ln,type:newAcc.type.charAt(0).toUpperCase()+newAcc.type.slice(1),email:em,
+    var info={name:[fn,mn,ln].filter(Boolean).join(' '),type:newAcc.type.charAt(0).toUpperCase()+newAcc.type.slice(1),email:em,
       idnum:newAcc.lrn||newAcc.eid||newAcc.childLrn||'',grade:newAcc.grade||'',gender:newAcc.gender||'',
       date:new Date().toISOString().split('T')[0],authEmail:email,account:newAcc,
       at:firebase.firestore.FieldValue.serverTimestamp()};
@@ -2485,6 +2491,13 @@ function officialTeacherName(u) {
   if (!u) return '';
   var acct = ((u.fname || '') + ' ' + (u.lname || '')).replace(/\s+/g, ' ').trim();
   var t = (loadData('teachers', []) || []).find(function(x) { return u.eid && String(x.eid) === String(u.eid); });
+  // May gitnang pangalan (sa account o sa Teachers): "PANGALAN M. APELYIDO EXT"
+  var mid = u.mname || (t && t.mid) || '';
+  if (mid) {
+    var fst = (t && t.first) || u.fname || '', lst = (t && t.last) ? [t.last, t.ext].filter(Boolean).join(' ') : (u.lname || '');
+    return (fst + ' ' + mid.trim().charAt(0) + '. ' + lst).replace(/\s+/g, ' ').trim()
+      .replace(/\b(jr|sr)\.?$/i, function(m) { return m.replace('.', '').toUpperCase() + '.'; }).toUpperCase();
+  }
   var n = (t && t.name && t.name.trim().split(/\s+/).length > acct.split(/\s+/).length) ? t.name.trim() : acct;
   return n.replace(/\b(jr|sr)\.?$/i, function(m) { return m.replace('.', '').toUpperCase() + '.'; }).toUpperCase();
 }

@@ -379,7 +379,10 @@ function sf1DoApprove(p, lrn, name, grade, status) {
     ov.fname = rec.first || ''; ov.lname = [rec.last, rec.ext].filter(Boolean).join(' '); ov.mname = rec.mid || '';
     if (!ov.fname) { var sp = splitName(rec.name); ov.fname = sp.firstName; ov.lname = sp.lastName; }
   } else {
-    S.unshift({id: getNextId(S), lrn: lrn, name: name || p.name, grade: grade, gender: p.gender || '', contact: p.email, status: status || 'Active'});
+    var nr = {id: getNextId(S), lrn: lrn, name: name || p.name, grade: grade, gender: p.gender || '', contact: p.email, status: status || 'Active'};
+    var pa = p.account || {};
+    if ((!name || name === p.name) && pa.fname) { nr.first = pa.fname; nr.mid = pa.mname || ''; nr.last = pa.last || pa.lname || ''; nr.ext = pa.ext || ''; }
+    S.unshift(nr);
     if (name && name !== p.name) { var sp2 = splitName(name); ov.fname = sp2.firstName; ov.lname = sp2.lastName; }
   }
   return activatePending(p, ov);
